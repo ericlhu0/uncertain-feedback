@@ -21,10 +21,7 @@ from uncertain_feedback.data_collection.dataset_auto_correction.captioning impor
 )
 from uncertain_feedback.planners.mpc.arm_features import arm_aa_from_state
 from uncertain_feedback.planners.mpc.human import Human
-from uncertain_feedback.simulated_users.attribution import (
-    CorrectionIntent,
-    has_feedback_content,
-)
+from uncertain_feedback.simulated_users.attribution import CorrectionIntent
 from uncertain_feedback.simulated_users.verbalizers import VERBALIZERS, Utterance
 from uncertain_feedback.utils.plot import ArmVisualizer
 from uncertain_feedback.utils.smpl_mesh import SmplMeshCache
@@ -47,10 +44,8 @@ class ClipCaptionVerbalizer:
         episode_key: str,
         round_index: int,
         window: int = 20,
-    ) -> Utterance | None:
+    ) -> Utterance:
         """Return one cached-or-generated clip-style caption of the desired window."""
-        if not has_feedback_content(intent):
-            return None
         self._cache_dir.mkdir(parents=True, exist_ok=True)
         cache_path = self._cache_dir / f"{episode_key}_round{round_index}.txt"
         if cache_path.exists():
@@ -78,11 +73,9 @@ class ClipCaptionVerbalizer:
             mesh=self._mesh,
         )
         text = self._model.get_full_output(DRAFT_PROMPT, image_input=[str(image_path)])
-        lines = draft_lines(text, 1)
-        if not lines:
-            return None
-        cache_path.write_text(lines[0], encoding="utf-8")
-        return Utterance(lines[0], "clip_caption")
+        line = draft_lines(text, 1)[0]
+        cache_path.write_text(line, encoding="utf-8")
+        return Utterance(line, "clip_caption")
 
 
 VERBALIZERS["clip_caption"] = ClipCaptionVerbalizer

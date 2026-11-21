@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import List, Optional, Union, cast
 
 import numpy as np
@@ -60,17 +59,6 @@ def test_prompt_contains_no_joint_nomenclature() -> None:
         "degree",
     ):
         assert word not in lowered
-
-
-def test_termination_gate_short_circuits(human: Human, tmp_path) -> None:
-    stub = _StubModel()
-    verbalizer = VisualVerbalizer(cast(OpenAIModel, stub), tmp_path)
-    result = verbalizer.verbalize(
-        _intent(0.05), np.zeros(7), np.zeros((5, 7)), human, "ep", 0
-    )
-    assert result is None
-    assert not stub.calls
-    assert not list(Path(tmp_path).glob("*"))
 
 
 def test_cache_round_trip(human: Human, tmp_path) -> None:

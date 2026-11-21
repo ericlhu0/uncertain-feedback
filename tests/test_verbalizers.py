@@ -32,13 +32,11 @@ def _intent(
     )
 
 
-def test_all_verbalizers_return_none_below_dead_band() -> None:
-    quiet = _intent({"shoulder_elevation": 0.04}, wrist=(0.0, 0.3, 0.0))
+def test_largest_delta_is_named_below_dead_band() -> None:
+    quiet = _intent({"elbow_flexion": 0.03, "shoulder_elevation": -0.04})
     rng = np.random.default_rng(0)
-    assert verbalize_vague(quiet) is None
-    assert verbalize_joint_resolved(quiet) is None
-    assert verbalize_everyday(quiet, rng) is None
-    assert verbalize_motion_directive(quiet) is None
+    assert verbalize_joint_resolved(quiet).text == "raise my arm higher"
+    assert verbalize_everyday(quiet, rng).text == "raise my arm higher"
 
 
 def test_vague_is_fixed_phrase() -> None:

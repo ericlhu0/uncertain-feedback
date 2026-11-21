@@ -5,7 +5,6 @@ from uncertain_feedback.simulated_users.attribution import (
     CorrectionIntent,
     assert_axis_conventions,
     attribute_correction,
-    has_feedback_content,
 )
 from uncertain_feedback.simulated_users.base import (
     BOUND_TYPES,
@@ -51,7 +50,6 @@ __all__ = [
     "CorrectionIntent",
     "assert_axis_conventions",
     "attribute_correction",
-    "has_feedback_content",
     "VERBALIZERS",
     "Utterance",
     "verbalize_everyday",

@@ -4,10 +4,11 @@ Each verbalizer phrases the same level-invariant :class:`CorrectionIntent` at
 a different specificity — ``vague`` (a fixed complaint), ``everyday`` (a
 sampled body-part phrase), ``motion_directive`` (a deterministic imperative
 over the dominant referent in egocentric direction words), and
-``joint_resolved`` (the divergent joint features named directly). All return
-``None`` exactly when :func:`has_feedback_content` is false, so episode
-termination never depends on the level. Intent deltas/offsets are
-nominal − oracle; phrases point the opposite way (offset up → move down).
+``joint_resolved`` (the divergent joint features named directly). They are
+called once the persona has complained and always say something: when no
+feature delta clears the dead-band, the largest is named. Intent
+deltas/offsets are nominal − oracle; phrases point the opposite way (offset
+up → move down).
 """
 
 from __future__ import annotations
@@ -17,10 +18,7 @@ from typing import Callable
 
 import numpy as np
 
-from uncertain_feedback.simulated_users.attribution import (
-    CorrectionIntent,
-    has_feedback_content,
-)
+from uncertain_feedback.simulated_users.attribution import CorrectionIntent
 from uncertain_feedback.simulated_users.base import SpeedLimit
 
 FEATURE_DEAD_BAND = 0.05
@@ -77,15 +75,16 @@ class Utterance:
 
 
 def _joint_resolved_phrases(intent: CorrectionIntent) -> list[tuple[str, float]]:
-    """Return (phrase, |delta|) for every feature delta above the dead-band."""
+    """Return (phrase, |delta|) for every feature delta above the dead-band, or
+    for the largest one when none is."""
     ranked = sorted(
         intent.feature_deltas.items(), key=lambda item: abs(item[1]), reverse=True
     )
-    return [
+    phrases = [
         (JOINT_PHRASES[(name, 1 if delta > 0 else -1)], abs(delta))
         for name, delta in ranked
-        if abs(delta) > FEATURE_DEAD_BAND
     ]
+    return [item for item in phrases if item[1] > FEATURE_DEAD_BAND] or phrases[:1]
 
 
 def named_axes(offset: np.ndarray) -> list[int]:
@@ -129,24 +128,20 @@ def verbalize_speed(limit: SpeedLimit) -> Utterance:
     return Utterance(SPEED_PHRASES[(limit.feature, limit.direction)], "speed")
 
 
-def verbalize_vague(intent: CorrectionIntent) -> Utterance | None:
+def verbalize_vague(  # pylint: disable=unused-argument
+    intent: CorrectionIntent,
+) -> Utterance:
     """A fixed complaint carrying no direction beyond discomfort."""
-    if not has_feedback_content(intent):
-        return None
     return Utterance(VAGUE_PHRASE, "vague")
 
 
-def verbalize_joint_resolved(intent: CorrectionIntent) -> Utterance | None:
+def verbalize_joint_resolved(intent: CorrectionIntent) -> Utterance:
     """The top two above-dead-band joint features named with their directions."""
-    if not has_feedback_content(intent):
-        return None
     phrases = [phrase for phrase, _ in _joint_resolved_phrases(intent)[:2]]
     return Utterance(" and ".join(phrases), "joint_resolved")
 
 
-def verbalize_everyday(
-    intent: CorrectionIntent, rng: np.random.Generator
-) -> Utterance | None:
+def verbalize_everyday(intent: CorrectionIntent, rng: np.random.Generator) -> Utterance:
     """A sampled body-part phrase at everyday granularity.
 
     Candidate forms are the arm phrase (from the wrist offset), the elbow
@@ -154,8 +149,6 @@ def verbalize_everyday(
     dropped below its dead-band and the rest are sampled with weight
     proportional to contrast magnitude times a form prior.
     """
-    if not has_feedback_content(intent):
-        return None
     candidates: list[tuple[str, str, float]] = []
     for referent, offset in (
         ("arm", intent.wrist_offset),
@@ -174,15 +167,12 @@ def verbalize_everyday(
     return Utterance(text, form)
 
 
-def verbalize_motion_directive(intent: CorrectionIntent) -> Utterance | None:
+def verbalize_motion_directive(intent: CorrectionIntent) -> Utterance:
     """A deterministic imperative over the dominant referent's offset.
 
     The referent (elbow or arm) with the larger Cartesian contrast is named
-    with egocentric direction words, always yielding a directive whenever the
-    intent has feedback content.
+    with egocentric direction words.
     """
-    if not has_feedback_content(intent):
-        return None
     referent, offset = max(
         (("elbow", intent.elbow_offset), ("arm", intent.wrist_offset)),
         key=lambda candidate: float(np.linalg.norm(candidate[1])),

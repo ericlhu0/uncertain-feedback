@@ -9,10 +9,8 @@ import pytest
 
 from uncertain_feedback.planners.mpc.human import Human
 from uncertain_feedback.simulated_users import (
-    CorrectionIntent,
     assert_axis_conventions,
     attribute_correction,
-    has_feedback_content,
 )
 
 
@@ -47,7 +45,6 @@ def test_attribution_finds_join_and_dominant_feature(human: Human) -> None:
         abs(value) for value in deltas.values()
     )
     assert intent.wrist_offset[1] > 0.0
-    assert has_feedback_content(intent)
 
 
 def test_min_join_is_respected(human: Human) -> None:
@@ -59,18 +56,3 @@ def test_min_join_is_respected(human: Human) -> None:
     forced = attribute_correction(oracle, nominal, q_trigger, human, min_join=10)
     assert free.join_index == 3
     assert forced.join_index == 10
-
-
-def test_no_content_below_dead_band() -> None:
-    intent = CorrectionIntent(
-        join_index=0,
-        feature_deltas={
-            "elbow_flexion": 0.02,
-            "shoulder_flexion_extension": -0.03,
-            "shoulder_abduction_adduction": 0.0,
-            "shoulder_elevation": 0.04,
-        },
-        wrist_offset=np.zeros(3),
-        elbow_offset=np.zeros(3),
-    )
-    assert not has_feedback_content(intent)

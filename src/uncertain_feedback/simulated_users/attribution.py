@@ -95,15 +95,6 @@ def attribute_correction(
     )
 
 
-def has_feedback_content(
-    intent: CorrectionIntent, feature_dead_band: float = 0.05
-) -> bool:
-    """Level-invariant termination check: any feature delta above the dead-band."""
-    return any(
-        abs(delta) > feature_dead_band for delta in intent.feature_deltas.values()
-    )
-
-
 def assert_axis_conventions(fk: SmplLeftArmFK) -> None:
     """Verify the world-frame axis conventions the verbalizers' words assume.
 

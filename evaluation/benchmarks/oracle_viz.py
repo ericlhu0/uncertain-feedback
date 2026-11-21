@@ -220,7 +220,7 @@ def build_persona_case(
         history=np.asarray(nominal_rollout[: feedback_step + 1], dtype=np.float64),
         oracle_correction=np.asarray(window, dtype=np.float64),
         nominal_continuation=np.asarray(nominal_plan, dtype=np.float64),
-        utterance="" if utterance is None else utterance.text,
+        utterance=utterance.text,
         detail={
             "feedback_step": feedback_step,
             "join_index": int(intent.join_index),

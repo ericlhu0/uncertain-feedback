@@ -21,9 +21,7 @@ from uncertain_feedback.simulated_users import (
 
 # The verbalizer callable bound at episode setup: (intent, q_trigger,
 # event_index, route), ``route`` the oracle path ``intent`` was attributed on.
-BoundVerbalizer = Callable[
-    [CorrectionIntent, np.ndarray, int, np.ndarray], Utterance | None
-]
+BoundVerbalizer = Callable[[CorrectionIntent, np.ndarray, int, np.ndarray], Utterance]
 
 
 def bind_verbalizer(

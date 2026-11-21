@@ -105,9 +105,6 @@ def probe_menu(
         goal_dir / "visual_cache",
     )
     utterance = verbalize(intent, q_feedback, goal_index, oracle_path)
-    if utterance is None:
-        print(f"{_LOG} {label}: no feedback content; no probe.", flush=True)
-        return oracle_path, None
     print(f"{_LOG} {label} says ({utterance.form}): {utterance.text!r}", flush=True)
 
     rng = np.random.default_rng(task.seed)

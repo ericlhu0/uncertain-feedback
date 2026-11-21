@@ -113,9 +113,9 @@ class Interaction:
     ``plan_seconds`` the time spent planning it. ``executed`` is
     every frame the arm moved through for this goal, starting at the goal's
     start pose. ``result`` is ``no_violation`` (no feedback needed), ``ok``
-    (resolved after feedback), ``goal_not_reached``, ``capped`` or
-    ``no_feedback_content``. ``approvals`` counts the stall proposals the
-    persona approved on the way, and ``approved_spans`` are the inclusive
+    (resolved after feedback), ``goal_not_reached`` or ``capped``.
+    ``approvals`` counts the stall proposals the persona approved on the way,
+    and ``approved_spans`` are the inclusive
     frame ranges of ``executed`` the arm spent following them rather than its
     learned costs. ``trigger_threshold`` is the violation the persona stops
     the arm at.

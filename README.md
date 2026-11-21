@@ -3410,9 +3410,10 @@ the motion up to there is the accepted history and the rest is discarded. The cu
 nothing of the persona's hidden limit; on saved episodes the last frame inside the limit
 lay 1 to 5 steps before the complaint, so the feedback pose is inside it. A trigger in a
 segment's first `history_cut` steps cuts back to that segment's first frame. The verbalizer's feature dead band
-(`FEATURE_DEAD_BAND` in `simulated_users/verbalizers.py`, and `has_feedback_content`'s
-default) is 0.05 rad: at the former 0.15 rad a marginal re-violation left the persona with
-nothing to say and ended the episode as `no_feedback_content`.
+(`FEATURE_DEAD_BAND` in `simulated_users/verbalizers.py`) is 0.05 rad. A persona that
+complains always says something: when no feature delta clears the dead band (the plan rides
+just past a limit and differs from the persona's route by only a few degrees), the largest
+delta is named. Episodes used to end there as `no_feedback_content`.
 
 Each run dir holds `task_NN_<persona>_<verbalizer>/` episode directories with
 `interactions.pkl`, `episode_summary.json`, `executed.npy`, per goal `goal_NN/oracle_path.npy`

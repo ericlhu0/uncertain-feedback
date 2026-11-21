@@ -482,9 +482,6 @@ def run_episode(  # pylint: disable=too-many-locals,too-many-statements,too-many
                 if noticed is None
                 else verbalize_speed(noticed)
             )
-            if utterance is None:
-                result = "no_feedback_content"
-                break
             print(
                 f"{_LOG} {task.persona} goal {goal_index} round {round_index} "
                 f"says ({utterance.form}): {utterance.text!r}",

@@ -1267,13 +1267,12 @@ The hidden bounds are the evaluation ground truth for method-level evaluation
   nearest oracle-path waypoint (`j ≥ min_join`), contrasts the robot's nominal
   continuation against the oracle window as signed feature deltas
   (nominal − oracle, four features) plus world-frame wrist/elbow offsets, and
-  returns a frozen `CorrectionIntent`. No thresholds inside;
-  `has_feedback_content()` (any |feature delta| > 0.15 rad) is the
-  level-invariant termination check.
+  returns a frozen `CorrectionIntent`. No thresholds inside.
 - Verbalizers (`verbalizers.py`, `visual.py`) — one function per specificity
   level, all phrasing the same `CorrectionIntent` and returning an
-  `Utterance(text, form)` or `None` exactly when `has_feedback_content` is
-  false: `verbalize_vague` (fixed complaint), `verbalize_joint_resolved` (top
+  `Utterance(text, form)`; they run only after a complaint and always speak
+  (the largest feature delta is named when none clears the 0.05 rad dead band):
+  `verbalize_vague` (fixed complaint), `verbalize_joint_resolved` (top
   two above-dead-band features through an 8-entry phrase table),
   `verbalize_everyday` (seeded categorical over arm/elbow/joint-resolved
   phrases, weight ∝ contrast magnitude × form prior),

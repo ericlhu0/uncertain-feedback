@@ -3751,6 +3751,31 @@ uv run python evaluation/run_bound_transfer.py seed=0 approach=full \
     mpc_config=evaluation/conf/mpc_transfer_combined.yaml hydra.run.dir=<out>
 ```
 
+*Later goals end to end.* `later_goals=episodes` plays every goal as a full episode
+(`transfer.run_transfer_episodes`) instead of probing the later ones, and `menu.csv` then has
+one row per candidate of every feedback round, judged as proposed (`round_menu_rows`).
+`approach=mdm_steer_only` is `full` with `plan_with_learned: false`: what is learned steers the
+MDM menu but never enters the robot's plan. `approach=llm_unscaffolded`
+(`grounders/llm_agent.py`, `UnscaffoldedLlmGrounder`) is the unscaffolded LLM agent: it is told
+the task and that it can speak and/or execute a motion when the person speaks, never to ask,
+infer limits or personalize; its conversation runs across goals, with no menu, learning or
+steering. When it speaks without moving, the arm holds and `persona_model` role-plays the persona
+(up to `max_questions` times per event); each event is saved as `agent_NN.json`. Run it with
+`sim_chooser=robot_top`:
+
+```bash
+uv run python evaluation/run_bound_transfer.py -m seed=0 \
+    approach=full,no_learning later_goals=episodes \
+    benchmark=bound_transfer_personas \
+    mpc_config=evaluation/conf/mpc_transfer_personas.yaml \
+    hydra.sweep.dir=outputs/bound_transfer_personas/seed0_episodes
+uv run python evaluation/run_bound_transfer.py seed=0 \
+    approach=llm_unscaffolded sim_chooser=robot_top later_goals=episodes \
+    benchmark=bound_transfer_personas \
+    mpc_config=evaluation/conf/mpc_transfer_personas.yaml \
+    hydra.run.dir=outputs/bound_transfer_personas/seed0_unscaffolded
+```
+
 Each run writes `menu.csv` at its root (persona, approach, goal index, utterance, number of
 learned terms, candidate label, whether the chooser picked it, violation) and per probe
 `probe_NN/menu.npz` (`q_feedback`, `nominal_plan`, `correction_q`, `candidate_<label>`, and for
@@ -3793,7 +3818,7 @@ The verdict's parts are kept apart:
 To probe several arms from one frozen learned state, rerun with `resume_from=<that run dir>`:
 each task skips its learning goal, loads what its namesake learned
 (`task_NN_.../learn/learned_state.json`) and probes from the end of that run's goal-0 oracle
-path (`learn/goal_00/oracle_path.npy`). `Approach.load` accepts only the approach that saved the
+path (the first interaction in `learn/interactions.pkl`). `Approach.load` accepts only the approach that saved the
 state, so vary steering with the config group, which keeps the approach's name. Here
 `outputs/bound_transfer/full_seed0` is an earlier `approach=full` run (`hydra.run.dir`):
 

@@ -334,7 +334,9 @@ class UnscaffoldedLlmGrounder(LlmTrajectoryGrounder):
             else "The robot executed that motion, then planned again toward the goal."
         )
         self._history.append("\n".join(event))
-        candidates = {0: human.arm_aa_from_q(nominal_plan) if fallback else candidate}
+        candidates = {
+            0: human.arm_aa_from_q(nominal_plan) if candidate is None else candidate
+        }
         chosen_label, magnitude = cluster_selector(candidates)
         self._episode_dir.mkdir(parents=True, exist_ok=True)
         with open(

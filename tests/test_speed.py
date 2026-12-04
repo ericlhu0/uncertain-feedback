@@ -524,13 +524,13 @@ class _LearnsTheCap(NoCostGen):
     def __init__(self, cost: GeneratedPythonCost) -> None:
         super().__init__()
         self.cost = cost
-        self.rounds: list[str] = []
+        self.utterances: list[str] = []
 
     def learned_terms(self) -> list[GeneratedPythonCost]:
-        return [self.cost] if self.rounds else []
+        return [self.cost] if self.utterances else []
 
     def learn(self, ctx: RoundContext) -> LearnOutcome:
-        self.rounds.append(ctx.utterance_text)
+        self.utterances.append(ctx.utterance_text)
         return LearnOutcome(cost_accepted=True, unified_installed=False)
 
 
@@ -565,7 +565,9 @@ def test_a_speed_complaint_runs_the_episode_loop_to_a_learned_cap(
     (round_,) = goal_run.rounds
     assert goal_run.trigger_step is not None
     assert goal_run.trigger_speed == limit and goal_run.speed_complaints == 1
-    assert learner.rounds == [verbalize_speed(limit).text] == [round_.utterance.text]
+    assert (
+        learner.utterances == [verbalize_speed(limit).text] == [round_.utterance.text]
+    )
     # The interrupted plan is refused as too fast; a slowed one is taken.
     assert not round_.choice.acceptable[0] and round_.choice.acceptable[1]
     assert round_.grounding.chosen_label == 1

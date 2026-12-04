@@ -1,5 +1,6 @@
 """Bound-transfer harness: resuming a learned state, raw draws, goal stalls, probes."""
 
+import pickle
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -103,7 +104,8 @@ def test_resumed_transfer_probes_from_the_earlier_runs_learned_state(
     (earlier / "learn" / "goal_00").mkdir(parents=True)
     first.save(earlier / "learn" / LEARNED_STATE_FILE)
     oracle_path = np.linspace(0.0, 1.0, 21).reshape(3, 7)
-    np.save(earlier / "learn" / "goal_00" / "oracle_path.npy", oracle_path)
+    with open(earlier / "learn" / "interactions.pkl", "wb") as file:
+        pickle.dump([SimpleNamespace(oracle_path=oracle_path)], file)
 
     def no_learning(*_args: object) -> None:
         raise AssertionError("a resumed task must not learn again")

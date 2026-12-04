@@ -236,6 +236,7 @@ def _learn_round(cost_gen: ImmediateCostGen, tmp_path: Path, human: Human) -> No
             seed=0,
             cartesian=None,
             constraints={},
+            mppi_temperature=None,
             llm_cost=SimpleNamespace(
                 limit_weight=1000.0, pullback_weight=10.0, enforcement="hard"
             ),

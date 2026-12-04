@@ -11,11 +11,11 @@ import numpy as np
 import pytest
 
 from evaluation.benchmarks.ambiguous_pairs import (
-    continuing,
     PAIR_TYPES,
     ConstraintSpec,
     PairConfig,
     Task,
+    continuing,
     draw_pair,
     threshold_interval,
 )

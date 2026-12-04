@@ -63,6 +63,7 @@ def _round(tmp_path: Path, index: int) -> CostRound:
         seed=0,
         cartesian=SimpleNamespace(goals=[[0.1, 0.2, 0.3]], threshold=0.05),
         constraints={},
+        mppi_temperature=None,
         llm_cost=SimpleNamespace(
             limit_weight=1000.0, pullback_weight=10.0, enforcement="hard"
         ),
@@ -238,6 +239,7 @@ def test_combine_verification_keeps_accepted_motion_and_each_rounds_ordering(
             seed=0,
             cartesian=None,
             constraints={},
+            mppi_temperature=None,
             llm_cost=SimpleNamespace(
                 limit_weight=1000.0, pullback_weight=10.0, enforcement="hard"
             ),

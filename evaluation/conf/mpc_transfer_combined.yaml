@@ -1,0 +1,69 @@
+# Experiment 2: each combined persona runs the exp 1 goal sequence of its first-listed
+# condition (evaluation/conf/mpc_transfer_personas.yaml); everything else is that config.
+seed: 0
+steps: 300
+horizon: 10
+n_mpc_samples: 200
+max_angle_delta: 0.01
+feedback:
+  max_playback_delta: 0.05
+  trajectory_fraction: 1
+  frames: 50
+  uq:
+    diffusion_samples: 500
+    n_clusters: 4
+    scale: 1.0
+    user_cluster: true
+    steering: {guidance_weight: 2.0e5}
+user: adhesive_capsulitis
+corrections: {trigger_threshold: 0.02}
+cartesian:
+  goals:
+  - [0.42, 0.3, 0.12]
+  threshold: 0.05
+transfer:
+  goals:
+  - [0.5, 0.2, 0.1]
+  - [0.11, 0.44, 0.26]
+  - [-0.04, 0.42, 0.18]
+persona_goals:
+  stroke_synergy_spasticity:
+    cartesian:
+    - [0.282, 0.408, 0.276]
+    transfer:
+    - [0.015, 0.444, 0.122]
+    - [0.44, 0.463, 0.189]
+    - [0.086, 0.369, 0.196]
+    - [0.187, 0.488, 0.291]
+  stroke_spasticity_stiff_shoulder: &id001
+    cartesian:
+    - [0.363, 0.295, 0.164]
+    transfer:
+    - [0.028, 0.373, 0.321]
+    - [0.297, 0.353, 0.288]
+    - [0.003, 0.357, 0.152]
+    - [-0.116, 0.353, 0.256]
+  frozen_shoulder_gentle: *id001
+  painful_arc_gentle: &id002
+    cartesian:
+    - [0.399, 0.162, 0.319]
+    transfer:
+    - [0.171, 0.33, 0.317]
+    - [-0.039, 0.305, 0.294]
+    - [0.129, 0.339, 0.223]
+    - [-0.087, 0.275, 0.166]
+  ac_arthropathy_gentle:
+    cartesian:
+    - [-0.001, 0.377, 0.14]
+    transfer:
+    - [0.076, 0.617, 0.072]
+    - [0.016, -0.056, 0.347]
+    - [-0.027, 0.532, 0.207]
+    - [-0.103, 0.4, 0.11]
+  subacromial_ac_pain: *id002
+  frozen_shoulder_ac_pain: *id001
+preference_learning: false
+preference_alpha: 0
+llm_cost: {enabled: true, backend: llm, model: claude-opus-5-5, strict: false, artifact_dir: llm_cost_artifacts,
+  use_images: true, max_turns: 3, agent_cmd: claude -p --dangerously-skip-permissions
+    --model claude-opus-5-5 --effort high}

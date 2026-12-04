@@ -19,6 +19,7 @@ from evaluation.approaches import (
     ConsolidateCostGen,
     ImmediateCostGen,
     LearnedSteering,
+    LlmTrajectoryGrounder,
     MdmGrounder,
     NoCostGen,
     NominalGrounder,
@@ -47,6 +48,16 @@ def _instantiate(name: str, overrides: list[str] | None = None) -> Approach:
 def test_every_approach_yaml_instantiates(name: str) -> None:
     approach = _instantiate(name)
     assert approach.name == name
+
+
+def test_llm_grounder_reads_the_cost_learners_rounds_under_the_full_name() -> None:
+    approach = _instantiate(
+        "full", overrides=["grounder=llm_waypoint_history", "steering=none"]
+    )
+    assert approach.name == "full"
+    assert isinstance(approach.grounder, LlmTrajectoryGrounder)
+    assert approach.grounder.history == "rounds"
+    assert approach.grounder.rounds == approach.cost_gen.rounds
 
 
 def test_axis_overrides_compose_from_any_approach() -> None:

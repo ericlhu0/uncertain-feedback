@@ -1,0 +1,9 @@
+# Pure-LLM grounder without a menu: the one motion the LLM judges most likely, in
+# whatever form it picks (space, waypoints or frames, timing and length). Run with
+# sim_chooser=robot_top so it executes as written (the default chooser would still let
+# the person resize it).
+_target_: evaluation.approaches.grounders.llm_trajectory.LlmTrajectoryGrounder
+n_interpretations: 1
+output_space: free
+n_frames: 16
+history: none

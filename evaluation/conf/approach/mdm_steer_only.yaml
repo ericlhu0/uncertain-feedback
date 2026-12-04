@@ -1,0 +1,11 @@
+# Personalized grounding only: MDM steered by the bounds the consolidated cost learner
+# has learned, while the planner keeps its base costs, so what is learned shapes the
+# menu but never the robot's own plan (`full` minus the learned planner costs).
+defaults:
+  - grounder: mdm
+  - cost_gen: consolidate
+  - steering: learned
+  - _self_
+_target_: evaluation.approaches.base.Approach
+name: mdm_steer_only
+plan_with_learned: false

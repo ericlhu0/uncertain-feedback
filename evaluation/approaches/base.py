@@ -10,6 +10,7 @@ import numpy as np
 from evaluation.approaches.cost_gen import CostGen, HiddenLimitCostGen, NoCostGen
 from evaluation.approaches.cost_gen.structs import LearnOutcome, RoundContext
 from evaluation.approaches.grounders.base import ClusterSelector, Grounder
+from evaluation.approaches.grounders.llm_trajectory import LlmTrajectoryGrounder
 from evaluation.approaches.grounders.mdm import MdmGrounder
 from evaluation.approaches.grounders.nominal import NominalGrounder
 from evaluation.approaches.steering import LearnedSteering, NoSteering, Steering
@@ -35,15 +36,18 @@ class Approach:
     hidden bounds (``cg``, a ceiling) or the bounds of the learned costs in
     effect (``learned``, any cost learner). It is only meaningful for the mdm grounder, which reads its
     mode from here rather than from the planner yaml's
-    ``feedback.uq.steering.mode``.
+    ``feedback.uq.steering.mode``. With ``plan_with_learned`` false the
+    planner keeps only the base costs: what is learned shapes the menu
+    (steering, an LLM grounder's rounds) but never the robot's own plan.
     """
 
-    def __init__(
+    def __init__(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self,
         name: str,
         grounder: Grounder,
         cost_gen: CostGen,
         steering: Steering | None = None,
+        plan_with_learned: bool = True,
     ) -> None:
         steering = steering if steering is not None else NoSteering()
         if steering.mode != "off" and not isinstance(grounder, MdmGrounder):
@@ -59,10 +63,13 @@ class Approach:
             )
         if isinstance(steering, LearnedSteering):
             steering.learned_costs = cost_gen.learned_terms
+        if isinstance(grounder, LlmTrajectoryGrounder):
+            grounder.rounds = cost_gen.rounds
         self.name = name
         self.grounder = grounder
         self.cost_gen = cost_gen
         self.steering = steering
+        self.plan_with_learned = plan_with_learned
         if isinstance(grounder, MdmGrounder):
             grounder.steering = steering
         self._base = CompositeTrajectoryCost()
@@ -119,10 +126,9 @@ class Approach:
         self._resumed_from = path.resolve()
 
     def planning_costs(self) -> CompositeTrajectoryCost:
-        """Base comfort costs plus whatever has been learned so far."""
-        return CompositeTrajectoryCost(
-            [*self._base.terms(), *self.cost_gen.learned_terms()]
-        )
+        """Base comfort costs plus, if ``plan_with_learned``, whatever has been learned so far."""
+        learned = self.cost_gen.learned_terms() if self.plan_with_learned else []
+        return CompositeTrajectoryCost([*self._base.terms(), *learned])
 
     def begin_goal(self, goal: GoalRegion, oracle_path: np.ndarray) -> None:
         """Announce the goal and its oracle path before the goal's rounds."""

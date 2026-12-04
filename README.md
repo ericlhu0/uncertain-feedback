@@ -3185,8 +3185,9 @@ A `claude*` `llm_cost.model` runs on `llm/claude_model.py` (`make_model` in
 the `visual` verbalizer. Each call is `claude -p` with no tools under `--safe-mode`, from an
 empty temporary directory, so the repo's CLAUDE.md and your memory never reach the prompt.
 The CLI takes no temperature or token limit; `turns` folds its conversation into one
-message per call. Reasoning effort goes to `--effort` where a grounder sets one; the cost
-generator sends none for Claude, so the CLI's default applies.
+message per call. Reasoning effort goes to `--effort`: the grounders send `high`, and so does the cost
+generator for `claude-opus-5-5`; for any other Claude model it sends none, so the CLI's
+default applies.
 
 An `agent_cmd` that starts with `claude` runs the `agent` backend and the combiner on Claude
 Code in the same sandbox as codex (below). Only the login (`claudeAiOauth` from
@@ -3596,7 +3597,58 @@ prompt and the config's `llm_cost.model`. Each round's `interpretations_NN.json`
 every interpretation's form (`forms`) and whether each LLM call parsed (`calls`; an
 unparseable reply is retried once). When no interpretation converts, the persona judges
 the nominal plan but the arm holds at the stop pose instead of replaying it.
+
 `approach=full_hidden_limit_steering` steers from those hidden limits instead, a ceiling.
+
+**What an LLM grounder remembers.** `LlmTrajectoryGrounder`'s `history` sets what its
+prompt carries from earlier turns with the person: `utterances` (the default) is what
+they said and the LLM's one-line replies, `none` is nothing, `transcript` is every earlier
+turn in full, and `rounds` is the approach's cost-learning rounds.
+
+*Pure LLM, no menu.* `approach=llm_single` (`grounder/llm_free_form_single.yaml`,
+`n_interpretations: 1`, `output_space: free`, `history: none`) has GPT write the one motion
+it judges most likely, in the form it picks (so it also sets how long the motion takes);
+with `sim_chooser=robot_top` the robot executes it as written, so the person
+neither picks nor resizes. `approach=llm_single_transcript` is the same with
+`history: transcript`: under "Conversation history" the prompt repeats, for every earlier
+turn, the scene the LLM was shown, what the person said, what the LLM wrote and that it
+was executed. Nothing is learned and no instruction about the person's limits is added,
+so it is the "LLM with its past interactions as context" baseline. In bound transfer each
+approach plays the learning goal its own way and then probes the later goals:
+
+```bash
+uv run python evaluation/run_bound_transfer.py -m seed=0 \
+    approach=llm_single,llm_single_transcript sim_chooser=robot_top \
+    benchmark=bound_transfer \
+    mpc_config=src/uncertain_feedback/planners/mpc/configs/mdm_llm_transfer.yaml \
+    hydra.sweep.dir=outputs/bound_transfer/seed0_pure_llm
+```
+
+Up to `max_rounds` LLM calls on the learning goal and one per probe; add
+`approach.grounder.model=<model>` to run both on a model other than `llm_cost.model`.
+
+*The method's evidence in the prompt.* `grounder/llm_waypoint_history.yaml` is
+`llm_waypoint` with `history: rounds`: before the scene, the prompt lists every round the
+approach's cost learner has learned from (`grounders/history.py`), with what the cost
+generator read (the instruction, its motion summaries with numbers rounded to three
+decimals, and its images) and the executed motion, the interrupted plan, the picked
+correction and the marked-wrong candidates as per-frame feature tables (10 rows each).
+The limits the cost generator wrote, and its interpretation and grounding, are left out.
+It needs a cost learner that keeps rounds; keep the `full` name so it can resume a `full`
+run and ground from that run's rounds:
+
+```bash
+uv run python evaluation/run_bound_transfer.py -m seed=0 \
+    approach=full approach/grounder=llm_waypoint,llm_waypoint_history approach/steering=none \
+    approach.grounder.n_interpretations=6 \
+    benchmark=bound_transfer \
+    mpc_config=src/uncertain_feedback/planners/mpc/configs/mdm_llm_transfer.yaml \
+    resume_from=outputs/bound_transfer/full_seed0 \
+    hydra.sweep.dir=outputs/bound_transfer/seed0_llm
+```
+
+Both arms then probe the situations `full` probes, with as many candidates as its menu;
+they differ only in the past interactions. Each probe is one LLM call per arm.
 
 ### Bound transfer: do later proposals respect the learned bound?
 
@@ -3605,13 +3657,20 @@ the nominal plan but the arm holds at the stop pose instead of replaying it.
 persona's first goal, a full `run_episode` under `task_NN_.../learn`, and keeps what it learned.
 Every later goal is then probed (`benchmarks/transfer.py`, `probe_menu`): the goal is rolled
 with the base comfort costs only, so the feedback situation is the same for every approach and
-exists even when the learned cost would have avoided it; the persona attributes and verbalizes
-`corrections.history_cut` steps before the trigger, the approach proposes its menu there, and each
-candidate is scored by the grounding `correction_violation` against the hidden bound
+exists even when the learned cost would have avoided it. The persona complains as in an episode
+(`first_complaint`: a pose past its path limits or a speed it noticed over a speed limit,
+whichever comes first), gives feedback `corrections.history_cut` steps before that, in the
+task's verbalizer for a path complaint and `verbalize_speed` for a speed one, against an oracle
+path planned with all its hidden limits, speed limits included; `feedback_situation` returns
+this pre-grounding half (`FeedbackSituation`) for reuse. The approach proposes its menu there,
+the persona chooses as in an episode round (the motion so far filling its speed window), and
+each candidate is scored by the grounding `correction_violation` against the hidden bound
 (`metrics/cost_learning/menu.py`, `menu_rows`, one record per candidate as proposed, before the
 chooser's magnitude). Each probe starts where the persona's oracle execution of the previous
-goal ended, so the test reaches do not depend on how well learning went. A goal whose unlearned
-plan never violates yields no probe. `benchmark/bound_transfer.yaml` is the five personas with
+goal ended, so the test reaches do not depend on how well learning went. A grounder that keeps a
+conversation starts every probe with the one its learning goal ended with, so no probe sees
+another, and `sim_chooser` applies here as in `run_experiment.py`. A goal whose unlearned
+plan draws no complaint yields no probe. `benchmark/bound_transfer.yaml` is the five personas with
 transfer goals in `mdm_llm_transfer.yaml`, everyday feedback, five rounds on the learning goal.
 
 ```bash
@@ -3624,14 +3683,103 @@ uv run python evaluation/analyze_results.py outputs/bound_transfer/seed0 \
     --out outputs/bound_transfer/analysis_seed0
 ```
 
+#### Goal sequences for every persona by one rule
+
+`evaluation/generate_goal_sequences.py` (logic in `evaluation/benchmarks/goal_sequences.py`)
+picks each persona's first goal and `--later-goals` (4) later goals by one rule instead of by
+hand. A candidate is the wrist position of a sampled arm pose (`sample_arm_q`, rounded to the
+millimetre; the draws come from an rng keyed by `--seed` and the persona's name). It is kept only
+if, for every seed in `--seeds` (the config loaded as `run_bound_transfer.py` loads it, goal
+stalls on), the harness gets a probe there (`transfer.feedback_situation`: the unlearned plan
+draws a complaint and the persona has something to say), the persona's oracle path reaches it
+without a complaint, and it lies at least twice `cartesian.threshold` (10 cm) from the persona's
+other goals. Each seed's chain starts at the config's start pose (goal 0 is checked from there)
+and moves on to where that seed's oracle path for the previous goal ended, as `run_transfer`
+does. A persona that does not fill its sequence within `--max-candidates` draws keeps what it
+found (an empty entry when nothing, so the benchmark fails loudly) and is printed as INCOMPLETE.
+`--workers` runs that many personas as parallel processes. The script writes a copy of
+`--mpc-config` with the generated `persona_goals` and `feedback.uq.n_clusters: --n-clusters` (4)
+to `--config-out`, and to `--manifest-out` the seed, candidates tried, rejection counts
+(`no_probe`, `oracle_not_reached`, `oracle_complains`, `too_close`) and, per accepted goal and
+seed, the trigger step, complaint kind (`path` or the speed feature) and utterance.
+`benchmark=bound_transfer_personas` runs the eleven restricted personas on those goals
+(`max_goals: 5`, everyday feedback, five rounds on the learning goal). Expect about an hour with
+one core per persona; most path personas draw a complaint from the shared start pose on only
+2–7% of sampled goals. The checked-in `mpc_transfer_personas.yaml` then had `llm_cost.model` and
+`llm_cost.agent_cmd` set by hand to Claude Opus 5.5 (see "Claude on a subscription"); a
+regeneration copies the base config's values back. Three personas in it have incomplete
+sequences (`elbow_contracture`, `brachial_plexus_mechanosensitivity`,
+`biceps_long_head_contracture`; see the manifest), so until they are filled pass the other
+eight as `'benchmark.personas=[...]'`.
+
+```bash
+OMP_NUM_THREADS=1 uv run python evaluation/generate_goal_sequences.py \
+    --workers 11 --max-candidates 600 \
+    --config-out evaluation/conf/mpc_transfer_personas.yaml \
+    --manifest-out evaluation/conf/mpc_transfer_personas_manifest.json
+uv run python evaluation/run_bound_transfer.py -m seed=0 \
+    approach=full benchmark=bound_transfer_personas \
+    mpc_config=evaluation/conf/mpc_transfer_personas.yaml \
+    hydra.sweep.dir=outputs/bound_transfer_personas/seed0
+```
+
+`--judge-workers N` judges N candidates of one persona at once in a process pool (the first
+accepted in draw order wins, so the result matches N=1). For a combined persona
+(`COMBINED_COMPONENTS` in `simulated_users/personas.py`: two single-condition personas' limits,
+unchanged) a goal also needs each condition alone to complain about the unlearned plan: the whole
+rollout on the first goal, the `feedback.frames` steps after the feedback pose on later goals
+(rejection `not_every_restriction`). That rule proved too selective to fill sequences (1 goal in
+4,000 candidates), so the combined benchmark reuses exp 1 goals instead:
+`benchmark=bound_transfer_combined` with `mpc_config=evaluation/conf/mpc_transfer_combined.yaml`
+(each combined persona on its first-listed condition's goals from `mpc_transfer_personas.yaml`).
+A combined persona's probe voices only the condition its complaint is about
+(`transfer.spoken_condition`; `MenuProbe.spoken`). The LLM baselines take
+`+approach.grounder.told="<what the person said before>"` to quote a prior statement in the prompt.
+
+```bash
+uv run python evaluation/run_bound_transfer.py seed=0 approach=full \
+    benchmark=bound_transfer_combined 'benchmark.personas=[frozen_shoulder_gentle]' \
+    mpc_config=evaluation/conf/mpc_transfer_combined.yaml hydra.run.dir=<out>
+```
+
 Each run writes `menu.csv` at its root (persona, approach, goal index, utterance, number of
 learned terms, candidate label, whether the chooser picked it, violation) and per probe
-`probe_NN/menu.npz` (`q_feedback`, `nominal_plan`, `candidate_<label>`, and for the MDM grounder
-the raw diffusion draws `samples` and their cluster `sample_labels`, the same keys as an episode
-round's `trajectories.npz`, so a menu can be re-scored or re-clustered offline) and
-`oracle_path.npy`; `probes.pkl` per task holds the `MenuProbe` records. The learning goal runs
-with goal-stall proposals, as `run_experiment.py` does (`goal_stall=false` for runs from before
-2026-11-20).
+`probe_NN/menu.npz` (`q_feedback`, `nominal_plan`, `correction_q`, `candidate_<label>`, and for
+the MDM grounder the raw diffusion draws `samples` and their cluster `sample_labels`, the same
+keys as an episode round's `trajectories.npz`, so a menu can be re-scored or re-clustered
+offline) and `oracle_path.npy`; `probes.pkl` per task holds the `MenuProbe` records. The
+learning goal runs with goal-stall proposals, as `run_experiment.py` does (`goal_stall=false`
+for runs from before 2026-11-20).
+
+`probes.csv` at the run root has one row per probe (`menu.py`, `probe_row`): persona, seed,
+approach, goal index, utterance text and form, number of candidates, chosen label, magnitude,
+and the persona's verdict on the correction that would run, `correction_q`: the chosen candidate
+at the magnitude the grounder plays it (`scale_trajectory(candidates[chosen_label], magnitude)`),
+or the one-frame stop pose when a grounder's fallback moves nothing (`executed` false; that
+probe follows no request and is never acceptable, rather than being scored as its nominal plan).
+The verdict's parts are kept apart:
+
+- `complaint`: the persona would stop it as it plays, by the rule that interrupts planned motion,
+  `first_complaint(user, at_feedback, correction, corrections.trigger_threshold,
+  at_feedback.history)`. The chooser itself accepts no path violation at all when picking.
+- `follows_request` / `follows_request_strict`: it moves the way the sentence asks, the
+  `cost_to_go` chooser's two tests (`simulated_users.judge_request`: the named components move
+  the right way overall / each one does and the largest motion in their group is a named one;
+  with nothing named, agreement with the whole intent). For a speed complaint (`speed_complaint`)
+  both mean the complained-of speed feature, the capped way, peaks lower over the correction
+  than over the nominal plan (`metrics/speed.py`, `peak_speed`).
+- `moved_enough`: the named components change by more than the persona would mention,
+  `verbalizers.FEATURE_DEAD_BAND` (0.05 rad, joint features) or `OFFSET_DEAD_BAND` (0.05 m,
+  hand or elbow positions), each kind's norm over the named components, every component when
+  nothing is named. Always true for a speed complaint.
+- `peak_violation` / `mean_violation`: the largest and mean per-frame hidden path-bound
+  violation (rad).
+- `speed_excess`: the worst step over a hidden speed limit (`limit_violation`'s `peak_excess`)
+  in `speed_unit` (m/s for hand or elbow speed, rad/s for a joint rate; NaN for a persona
+  without speed limits, and when nothing ran).
+- `menu_has_acceptable`: the chooser accepted some candidate (`ChoiceResult.no_acceptable_cluster`
+  false).
+- `acceptable` = no complaint, follows the request and moved enough.
 
 To probe several arms from one frozen learned state, rerun with `resume_from=<that run dir>`:
 each task skips its learning goal, loads what its namesake learned
@@ -3650,7 +3798,14 @@ uv run python evaluation/run_bound_transfer.py -m seed=0 \
 ```
 
 `analyze_results.py` pools every `menu.csv` under its roots into `all_menus.csv` and prints
-mean menu violation per approach and goal index. The pilot arms skip cost generation, since nothing they could learn changes their menus:
+mean menu violation per approach and goal index, and every `probes.csv` into `all_probes.csv`
+and `probe_summary.csv`: per approach the number of probes, the acceptable share, the share of
+menus with an option the persona accepts, mean `peak_violation` over path personas and mean
+`speed_excess` over speed personas, one `speed_excess_<unit>` column per unit, never pooled.
+The learning goals are ordinary episodes (`task_NN_.../learn/interactions.pkl`), so the same
+call reads their success within k user turns from `success_at_k.csv` (k = 5 for the five
+learning rounds). A `resume_from` run learns nothing and writes no `interactions.pkl` (its
+learning goals are the earlier run's); roots holding only CSVs skip the interaction tables. The pilot arms skip cost generation, since nothing they could learn changes their menus:
 `no_learning` is MDM's unconditioned menu and
 `no_learning_cg` (`approach/no_learning_cg.yaml`, classifier guidance from the hidden bounds) its
 known-preference upper bound, at the transfer config's `feedback.uq.steering.guidance_weight` of

@@ -180,6 +180,12 @@ class UqSelector:
             frozen_body=frozen_body,
             **steer_kwargs,
         )  # (n_diffusion_samples, n_frames, 22, 3)
+        # A rare diffusion sample comes back non-finite and crashes the prune's
+        # IK and AgglomerativeClustering.
+        finite = np.isfinite(drawn).all(axis=(1, 2, 3))
+        if not finite.all():
+            print(f"Dropping {int((~finite).sum())} non-finite MDM samples.")
+            drawn = drawn[finite]
         if steering is not None:
             peaks = sample_peaks(human, drawn, steering, anchor_correction)
             drawn = prune_violating(drawn, peaks, self._clusterer.n_clusters)
@@ -192,20 +198,6 @@ class UqSelector:
         print(
             f"[timing] MDM generation pipeline: {time.perf_counter() - generation_t0:.3f}s"
         )
-
-        # A rare diffusion sample comes back non-finite and crashes
-        # AgglomerativeClustering.
-        if positions is not None:
-            finite = np.isfinite(positions).all(axis=(1, 2, 3))
-            if not finite.all():
-                print(f"Dropping {int((~finite).sum())} non-finite MDM samples.")
-                positions = positions[finite]
-        else:
-            assert trajectories is not None
-            finite = np.isfinite(trajectories).all(axis=(1, 2, 3))
-            if not finite.all():
-                print(f"Dropping {int((~finite).sum())} non-finite MDM samples.")
-                trajectories = trajectories[finite]
 
         print("Clustering trajectories …")
         cluster_t0 = time.perf_counter()

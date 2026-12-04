@@ -54,7 +54,11 @@ _SYSTEM_PROMPT = (
 )
 _DEFAULT_LLM_MODEL = "gpt-6-luna"
 # Reasoning effort per model; a model absent here is sent without one.
-_REASONING_EFFORT = {"gpt-6-luna": "high", "gpt-5.6-sol": "low"}
+_REASONING_EFFORT = {
+    "gpt-6-luna": "high",
+    "gpt-5.6-sol": "low",
+    "claude-opus-5-5": "high",
+}
 
 
 def _make_llm_model(model_name: str) -> Any:

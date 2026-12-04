@@ -1,0 +1,24 @@
+# Bound transfer over every restricted persona, each with a first goal and four
+# later goals chosen by one rule (evaluation/generate_goal_sequences.py; pair
+# with mpc_config=evaluation/conf/mpc_transfer_personas.yaml). max_rounds caps
+# the learning goal only; the probes take one menu each.
+_target_: evaluation.benchmarks.base.InteractionBenchmark
+name: bound_transfer_personas
+personas:
+  [
+    adhesive_capsulitis,
+    elbow_contracture,
+    painful_arc,
+    stroke_flexor_synergy,
+    out_of_synergy_reach_preference,
+    triceps_long_head_contracture,
+    biceps_long_head_contracture,
+    brachial_plexus_mechanosensitivity,
+    cross_body_pain,
+    spastic_elbow_flexors,
+    moved_too_fast,
+  ]
+verbalizers: [everyday]
+use_persona_goals: true
+max_goals: 5
+max_rounds: 5

@@ -605,6 +605,7 @@ def run_episode(  # pylint: disable=too-many-locals,too-many-statements,too-many
                     approvals=len(after.approved_spans),
                     plan_seconds=round_plan_seconds,
                     retrigger_speed=None if after.trigger is None else after.speed,
+                    history=at_feedback.history,
                 )
             )
             event_index += 1

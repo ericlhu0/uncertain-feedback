@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import numpy as np
 
@@ -25,11 +25,17 @@ from evaluation.approaches.grounders.base import (
     Grounder,
     required_llm_model,
 )
+from evaluation.approaches.grounders.history import (
+    PAST_INTERACTIONS_NOTE,
+    past_interactions_text,
+)
 from evaluation.approaches.grounders.nominal import stop_pose
 from evaluation.metrics.grounding.structs import GroundingResult
+from uncertain_feedback.cost_generation import CostRound
 from uncertain_feedback.motion_generators.base import MotionGenerator
 from uncertain_feedback.planners.mpc.arm_features import (
     FEATURE_NAMES,
+    STEP_SECONDS,
     arm_feature_series,
 )
 from uncertain_feedback.planners.mpc.config import MpcRunConfig
@@ -62,13 +68,28 @@ _FEATURE_GLOSSARY = "\n".join(
     ]
 )
 
-_SYSTEM_PROMPT = (
-    "You interpret a care recipient's spoken correction about how a robot is "
-    "repositioning their left arm, and you write the corrected motion yourself. "
+# What the LLM is asked for: a menu the person picks from, or one motion to run.
+_ASK_MENU = (
     "The utterance is ambiguous, so return the {n} most likely interpretations of "
     "what they are asking for. They must be BEHAVIOURALLY DISTINCT — {n} different "
     "motions, not {n} wordings of one motion — because the person keeps whichever "
-    "one matches what they meant. Use the numeric scene context and the "
+    "one matches what they meant."
+)
+_ASK_MENU_FREE = (
+    "The utterance is ambiguous, so return the {n} most likely interpretations of "
+    "what they are asking for. Try to make them distinct motions, since the person "
+    "keeps whichever one matches what they meant."
+)
+_ASK_SINGLE = (
+    "Return the one interpretation of what they are asking for that you judge most "
+    "likely, as a list holding that single item: the robot executes its motion as "
+    "written, and the person is offered no alternative."
+)
+
+_SYSTEM_PROMPT = (
+    "You interpret a care recipient's spoken correction about how a robot is "
+    "repositioning their left arm, and you write the corrected motion yourself. "
+    "{ask} Use the numeric scene context and the "
     "conversation history to resolve the wording, and keep every motion "
     "kinematically plausible for a seated person whose shoulder stays where it is. "
     "Return only a JSON object:\n"
@@ -80,9 +101,7 @@ _SYSTEM_PROMPT = (
 _FREE_FORM_SYSTEM_PROMPT = (
     "You interpret a care recipient's spoken correction about how a robot is "
     "repositioning their left arm, and you write the corrected motion yourself. "
-    "The utterance is ambiguous, so return the {n} most likely interpretations of "
-    "what they are asking for. Try to make them distinct motions, since the person "
-    "keeps whichever one matches what they meant. Use the numeric scene context and "
+    "{ask} Use the numeric scene context and "
     "the conversation history to resolve the wording, and keep every motion "
     "kinematically plausible for a seated person whose shoulder stays where it is. "
     "After the correction, the robot resumes toward its goal.\n"
@@ -100,7 +119,7 @@ _FREE_FORM_SYSTEM_PROMPT = (
     "spaced if omitted.\n"
     "- n_frames (optional, waypoints only): how many frames the motion lasts, 2 to "
     "{max_frames}; {n_frames} if omitted. A frame is one time step of the robot's "
-    "plan shown in the scene.\n"
+    "plan shown in the scene, {step_seconds:g} s.\n"
     "\n"
     "Return only a JSON object:\n"
     '{{"interpretations": [{{"interpretation": "<one sentence>", "space": ..., '
@@ -115,6 +134,13 @@ _KINDS = ("waypoints", "frames")
 MAX_FREE_WAYPOINTS = 20
 MAX_FREE_FRAMES = 100
 _CONTEXT_LEVELS = ("pose", "plan", "full")
+# What the prompt carries from earlier turns with the same person.
+_HISTORY_MODES = ("none", "utterances", "transcript", "rounds")
+_TRANSCRIPT_NOTE = (
+    "\n\nThe conversation history holds your earlier turns with this same person, "
+    "oldest first: the scene you were shown, what they said, what you wrote, and "
+    "which motion the robot executed."
+)
 _ROW = {
     "positions": (
         6,
@@ -283,6 +309,16 @@ class LlmTrajectoryGrounder(Grounder):
     does not replay it: the arm holds at the stop pose and replans. Each round's
     ``interpretations_NN.json`` records the form of every interpretation and
     whether each LLM call parsed (an unparseable reply is retried once).
+
+    ``n_interpretations=1`` asks for the one most likely motion instead of a
+    menu. ``history`` is what the prompt carries from earlier turns with the
+    person: ``"utterances"`` what they said and the LLM's replies, ``"none"``
+    nothing, ``"transcript"`` every earlier turn in full (its scene, the
+    utterance, what the LLM wrote and which motion ran), and ``"rounds"`` the
+    rounds the approach's cost learner has learned from (see :mod:`history`;
+    :class:`Approach` binds ``rounds`` to that learner, so a resumed run starts
+    with its rounds). ``told`` is something the person said before the session
+    (a reference arm that is told the restrictions up front).
     """
 
     def __init__(
@@ -293,18 +329,25 @@ class LlmTrajectoryGrounder(Grounder):
         n_frames: int = 16,
         model: str | None = None,
         context_level: str = "full",
+        history: str = "utterances",
+        told: str = "",
     ) -> None:
         super().__init__()
         if output_space not in _OUTPUT_SPACES:
             raise ValueError(f"output_space must be one of {_OUTPUT_SPACES}.")
         if context_level not in _CONTEXT_LEVELS:
             raise ValueError(f"context_level must be one of {_CONTEXT_LEVELS}.")
+        if history not in _HISTORY_MODES:
+            raise ValueError(f"history must be one of {_HISTORY_MODES}.")
         self.n_interpretations = n_interpretations
         self.output_space = output_space
         self.n_waypoints = n_waypoints
         self.n_frames = n_frames
         self.model = model
         self.context_level = context_level
+        self.history = history
+        self.told = told
+        self.rounds: Callable[[], list[CostRound]] = list
         self._llm: Any = None
         self._round = 0
         self._calls: list[dict[str, Any]] = []
@@ -322,17 +365,39 @@ class LlmTrajectoryGrounder(Grounder):
         self._round = 0
 
     def _system_prompt(self) -> str:
+        note = {"transcript": _TRANSCRIPT_NOTE, "rounds": PAST_INTERACTIONS_NOTE}.get(
+            self.history, ""
+        )
+        single = self.n_interpretations == 1
+        told = (
+            f'\n\nBefore this session, the person told you: "{self.told}"'
+            if self.told
+            else ""
+        )
         if self.output_space == "free":
-            return _FREE_FORM_SYSTEM_PROMPT.format(
-                n=self.n_interpretations,
-                positions_row=_ROW["positions"][1],
-                anatomical_row=_ROW["anatomical"][1],
-                max_waypoints=MAX_FREE_WAYPOINTS,
-                max_frames=MAX_FREE_FRAMES,
-                n_frames=self.n_frames,
+            return (
+                _FREE_FORM_SYSTEM_PROMPT.format(
+                    ask=(_ASK_SINGLE if single else _ASK_MENU_FREE).format(
+                        n=self.n_interpretations
+                    ),
+                    positions_row=_ROW["positions"][1],
+                    anatomical_row=_ROW["anatomical"][1],
+                    max_waypoints=MAX_FREE_WAYPOINTS,
+                    max_frames=MAX_FREE_FRAMES,
+                    n_frames=self.n_frames,
+                    step_seconds=STEP_SECONDS,
+                )
+                + note
+                + told
             )
-        return _SYSTEM_PROMPT.format(
-            n=self.n_interpretations, payload=self._payload_contract()
+        return (
+            _SYSTEM_PROMPT.format(
+                ask=(_ASK_SINGLE if single else _ASK_MENU).format(
+                    n=self.n_interpretations
+                ),
+                payload=self._payload_contract(),
+            )
+            + note
         )
 
     def _payload_contract(self) -> str:
@@ -368,26 +433,37 @@ class LlmTrajectoryGrounder(Grounder):
                 temperature=0.0,
                 reasoning_effort="high",
             )
+        past, images = (
+            past_interactions_text(self.rounds())
+            if self.history == "rounds"
+            else ("", [])
+        )
         prompt = (
-            f"Scene:\n{scene}\n"
+            f"{past}Scene:\n{scene}\n"
             "Conversation history:\n"
             + ("\n".join(self._history) if self._history else "(none)")
             + f'\nUser says: "{text}"'
         )
         self._calls = []
         for _ in range(2):
-            data = extract_json_object(self._llm.get_full_output(prompt))
+            data = extract_json_object(
+                self._llm.get_full_output(
+                    prompt, image_input=[str(path) for path in images] or None
+                )
+            )
             parsed = data is not None and isinstance(data.get("interpretations"), list)
             self._calls.append({"parsed": parsed})
             if data is not None and parsed:
-                self._history.append(f"user: {text}")
-                self._history.append(f"robot: {data.get('reply', '')}")
+                if self.history == "utterances":
+                    self._history.append(f"user: {text}")
+                    self._history.append(f"robot: {data.get('reply', '')}")
                 return [
                     item
                     for item in data["interpretations"][: self.n_interpretations]
                     if isinstance(item, dict)
                 ]
-        self._history.append(f"user: {text}")
+        if self.history == "utterances":
+            self._history.append(f"user: {text}")
         return []
 
     def _save_interpretations(
@@ -513,12 +589,10 @@ class LlmTrajectoryGrounder(Grounder):
         nominal_plan: np.ndarray,
         cluster_selector: ClusterSelector,
     ) -> GroundingResult:
-        payloads = self._interpret(
-            text,
-            anatomical_context_text(
-                nominal_plan, human, context_level=self.context_level
-            ),
+        scene = anatomical_context_text(
+            nominal_plan, human, context_level=self.context_level
         )
+        payloads = self._interpret(text, scene)
         candidates: dict[int, np.ndarray] = {}
         forms: list[dict[str, Any]] = []
         for payload in payloads:
@@ -532,6 +606,32 @@ class LlmTrajectoryGrounder(Grounder):
             candidates = {0: human.arm_aa_from_q(nominal_plan)}
         self._save_interpretations(payloads, forms, candidates)
         chosen_label, magnitude = cluster_selector(candidates)
+        if self.history == "transcript":
+            if fallback:
+                executed = "No motion could be executed; the arm held still."
+            else:
+                written = next(
+                    i
+                    for i, form in enumerate(forms)
+                    if form.get("label") == chosen_label
+                )
+                executed = f"The robot executed interpretation {written + 1}" + (
+                    " as written."
+                    if magnitude == 1.0
+                    else f", scaled to {magnitude:g}x its size."
+                )
+            self._history.append(
+                "\n".join(
+                    [
+                        f"### Earlier turn {len(self._history) + 1}",
+                        "Scene:",
+                        scene,
+                        f'User said: "{text}"',
+                        "You wrote: " + json.dumps(payloads),
+                        executed,
+                    ]
+                )
+            )
         return GroundingResult(
             candidates=candidates,
             chosen_label=chosen_label,

@@ -17,6 +17,7 @@ from uncertain_feedback.planners.mpc.arm_features import (
     FEATURE_NAMES,
     SPEED_FEATURE_NAMES,
     STEP_SECONDS,
+    arm_motion_series,
 )
 from uncertain_feedback.planners.mpc.costs.generated import (
     compile_generated_cost,
@@ -68,6 +69,22 @@ def limit_violation(
         "over_limit_share": float(np.mean(excess > 0.0)),
         "peak_excess": float(excess.max()),
     }
+
+
+def speed_unit(limit: SpeedLimit) -> str:
+    """The unit ``limit`` caps: rad/s for a signed rate, m/s for a speed."""
+    return "rad/s" if limit.feature.endswith("_rate") else "m/s"
+
+
+def peak_speed(
+    limit: SpeedLimit, human: Human, motion: np.ndarray, dt: float = STEP_SECONDS
+) -> float:
+    """``limit``'s feature at the fastest step of ``motion``, the way it is capped.
+
+    In :func:`speed_unit`; ``-inf`` when ``motion`` holds no step.
+    """
+    values = limit.direction * arm_motion_series(motion, human, dt)[limit.feature]
+    return float(np.max(values, initial=-np.inf))
 
 
 def felt_segments(interaction: Interaction) -> list[np.ndarray]:

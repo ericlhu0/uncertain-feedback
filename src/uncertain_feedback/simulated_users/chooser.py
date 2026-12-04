@@ -61,7 +61,9 @@ from uncertain_feedback.simulated_users.base import (
 )
 from uncertain_feedback.simulated_users.progress import correction_progress
 from uncertain_feedback.simulated_users.verbalizers import (
+    FEATURE_DEAD_BAND,
     JOINT_PHRASES,
+    OFFSET_DEAD_BAND,
     Utterance,
     named_axes,
 )
@@ -161,6 +163,43 @@ def _says_so(
     signs = bool(np.all(change[named] * desired[named] > 0.0))
     largest = bool(named[group[np.argmax(np.abs(change[group]))]])
     return signs and largest, float(np.dot(change[named], desired[named])) > 0.0
+
+
+@dataclass(frozen=True)
+class RequestVerdict:
+    """How a motion answers the user's sentence (:func:`judge_request`)."""
+
+    follows: bool
+    follows_strict: bool
+    moved_enough: bool
+
+
+def judge_request(
+    human: Human,
+    intent: CorrectionIntent,
+    utterance: Utterance,
+    motion: np.ndarray,
+) -> RequestVerdict:
+    """Whether ``motion`` does what the sentence asks, as ``cost_to_go`` reads it.
+
+    ``follows_strict`` and ``follows`` are :func:`_says_so`'s two tests of the
+    motion's mean change from its first frame. ``moved_enough``: the named
+    components change by more than the user would mention, joint features by
+    ``FEATURE_DEAD_BAND`` rad and positions by ``OFFSET_DEAD_BAND`` m (each
+    kind's norm); with nothing named, every component counts.
+    """
+    change = _candidate_change(human, motion)
+    stated = _stated(intent, utterance)
+    strict, loose = _says_so(change, stated)
+    named = stated[1] if stated[1].any() else np.ones(change.shape, dtype=bool)
+    n_features = len(ATTRIBUTED_FEATURES)
+    features = change[:n_features][named[:n_features]]
+    offsets = change[n_features:][named[n_features:]] / _OFFSET_WEIGHT
+    moved = (
+        float(np.linalg.norm(features)) > FEATURE_DEAD_BAND
+        or float(np.linalg.norm(offsets)) > OFFSET_DEAD_BAND
+    )
+    return RequestVerdict(loose, strict, moved)
 
 
 def choose_correction(

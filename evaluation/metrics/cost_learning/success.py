@@ -38,6 +38,7 @@ def goal_row(interaction: Interaction) -> dict[str, Any]:
         "rounds_used": interaction.rounds_used,
         "approvals": interaction.approvals,
         "user_turns": interaction.user_turns,
+        "interruptions": interaction.interruptions,
         "proposal_approved": interaction.proposal_approved,
         "violation_count": interaction.violation_count,
         "speed_complaints": interaction.speed_complaints,

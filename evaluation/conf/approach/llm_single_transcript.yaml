@@ -1,0 +1,12 @@
+# llm_single with its past interactions as context: every earlier turn with the person
+# (the scene, what they said, the correction GPT wrote and that it was executed) is in
+# the prompt. Nothing else is learned.
+defaults:
+  - grounder: llm_free_form_single
+  - cost_gen: none
+  - steering: none
+  - _self_
+_target_: evaluation.approaches.base.Approach
+name: llm_single_transcript
+grounder:
+  history: transcript

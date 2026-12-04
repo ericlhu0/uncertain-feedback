@@ -23,7 +23,10 @@ from evaluation.approaches.grounders.llm_trajectory import (
 from evaluation.benchmarks.base import InteractionBenchmark
 from evaluation.benchmarks.episode import run_episode
 from evaluation.benchmarks.structs import InteractionTask
+from uncertain_feedback.cost_generation import CostRound
+from uncertain_feedback.evaluation_mechanism import EvalState
 from uncertain_feedback.planners.mpc.config import MpcRunConfig, load_mpc_config
+from uncertain_feedback.planners.mpc.costs import CompositeTrajectoryCost
 from uncertain_feedback.planners.mpc.human import Human
 from uncertain_feedback.simulated_users import get_persona
 
@@ -43,9 +46,11 @@ class _FakeModel:
     def __init__(self, *responses: str) -> None:
         self.responses = list(responses)
         self.calls = 0
+        self.prompt = ""
+        self.images: Any = None
 
     def get_full_output(self, text_input: str, image_input: Any = None) -> str:
-        del text_input, image_input
+        self.prompt, self.images = text_input, image_input
         self.calls += 1
         return self.responses[min(self.calls, len(self.responses)) - 1]
 
@@ -119,6 +124,101 @@ def _response(key: str, rows: list[list[float]], count: int) -> str:
             "reply": "moving your arm now",
         }
     )
+
+
+def test_past_interactions_reach_the_prompt_without_the_learned_limits(
+    tmp_path: Path,
+) -> None:
+    cfg, human = _setup()
+    plan = _nominal_plan(human)
+    state_path = tmp_path / "state.pkl"
+    EvalState(
+        cfg=cfg,
+        human=human,
+        correction_traj=plan,
+        window=5,
+        base_extra_costs=CompositeTrajectoryCost(),
+        reference_traj=plan,
+        rejected_trajs=(plan,),
+    ).save(state_path)
+    image = tmp_path / "current.png"
+    image.write_bytes(b"image")
+    round_ = CostRound(
+        index=0,
+        goal=None,
+        feedback_text="keep my arm lower",
+        trigger_step=0,
+        round_dir=tmp_path,
+        state_path=state_path,
+        cost_code="LEARNED_CODE",
+        params={"limit": 1.0},
+        summaries={"current": {"marker": 7, "angle": 1.23456789}},
+        image_paths=(image,),
+        description="LEARNED_DESCRIPTION",
+        interpretation="LEARNED_INTERPRETATION",
+        grounding="LEARNED_GROUNDING",
+    )
+    grounder = LlmTrajectoryGrounder(n_waypoints=1, history="rounds")
+    grounder.rounds = lambda: [round_]
+    waypoint = _position_rows(human, plan[-1:]).tolist()
+    model = _bind(grounder, cfg, tmp_path, _response("waypoints", waypoint, 1))
+
+    grounder.ground("lower", human, plan, _Selector())
+
+    assert model.prompt.startswith("Past interactions with this same person")
+    assert 'They said: "keep my arm lower"' in model.prompt
+    assert "A candidate they marked wrong (21 frames):" in model.prompt
+    assert '{"current": {"angle": 1.235, "marker": 7}}' in model.prompt
+    assert "LEARNED" not in model.prompt
+    assert model.images == [str(image)]
+
+
+def test_transcript_carries_each_earlier_turn_into_the_next_prompt(
+    tmp_path: Path,
+) -> None:
+    cfg, human = _setup()
+    plan = _nominal_plan(human)
+    waypoint = _position_rows(human, plan[-1:]).tolist()
+    written = {
+        "space": "positions",
+        "kind": "waypoints",
+        "rows": waypoint,
+        "n_frames": 40,
+    }
+    grounder = LlmTrajectoryGrounder(
+        n_interpretations=1, output_space="free", history="transcript"
+    )
+    model = _bind(grounder, cfg, tmp_path, _response_payloads([written]))
+    assert "offered no alternative" in grounder._system_prompt()
+    assert "most likely interpretations" not in grounder._system_prompt()
+
+    first = grounder.ground("keep my arm lower", human, plan, _Selector())
+    assert len(first.candidates[0]) == 40
+    assert model.prompt.endswith(
+        'Conversation history:\n(none)\nUser says: "keep my arm lower"'
+    )
+    grounder.ground("straighten my elbow more", human, plan, _Selector())
+
+    assert "### Earlier turn 1" in model.prompt
+    assert 'User said: "keep my arm lower"' in model.prompt
+    assert f'"rows": {json.dumps(waypoint)}, "n_frames": 40' in model.prompt
+    assert "The robot executed interpretation 1 as written." in model.prompt
+    assert "### Earlier turn 2" not in model.prompt
+    assert grounder.memory()["history"][1].startswith("### Earlier turn 2")
+
+
+def test_history_none_carries_nothing_between_turns(tmp_path: Path) -> None:
+    cfg, human = _setup()
+    plan = _nominal_plan(human)
+    waypoint = _position_rows(human, plan[-1:]).tolist()
+    grounder = LlmTrajectoryGrounder(n_interpretations=1, n_waypoints=1, history="none")
+    model = _bind(grounder, cfg, tmp_path, _response("waypoints", waypoint, 1))
+
+    grounder.ground("keep my arm lower", human, plan, _Selector())
+    grounder.ground("straighten my elbow more", human, plan, _Selector())
+
+    assert "keep my arm lower" not in model.prompt
+    assert not grounder.memory()["history"]
 
 
 def test_dense_position_frames_become_four_candidates(tmp_path: Path) -> None:

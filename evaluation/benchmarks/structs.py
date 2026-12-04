@@ -72,7 +72,10 @@ class FeedbackRound:
     corrects it. The round resolved its feedback when neither happened.
     ``plan_seconds``, ``ground_seconds`` and ``learn_seconds`` are the robot's
     wall-clock time planning (the nominal plan and the continuation),
-    grounding and learning.
+    grounding and learning. ``history`` is the motion executed up to
+    ``q_feedback`` (``Human.history``), which fills the speed window when a
+    candidate is judged as it would play; rounds pickled before 2026-11-24
+    lack it.
     """
 
     round_index: int
@@ -94,6 +97,7 @@ class FeedbackRound:
     approvals: int = 0
     plan_seconds: float = float("nan")
     retrigger_speed: SpeedLimit | None = None
+    history: np.ndarray | None = None
 
     @property
     def resolved(self) -> bool:
@@ -172,6 +176,17 @@ class Interaction:
         return self.approvals > 0
 
     @property
+    def interruptions(self) -> int:
+        """Times the persona stopped the arm at a complaint, path or speed.
+
+        The motion before feedback (unless it ended at a turned-down stall
+        proposal) and each round's continuation stop at their first complaint;
+        corrections run whole and are never stopped.
+        """
+        first = self.trigger_step is not None and not self.stall_rejected
+        return int(first) + sum(r.retrigger_step is not None for r in self.rounds)
+
+    @property
     def violation_count(self) -> int:
         """Times the arm went past the persona's limits by ``trigger_threshold``.
 
@@ -180,9 +195,7 @@ class Interaction:
         each round's continuation cross at most once. A correction runs whole,
         so every separate crossing inside it counts.
         """
-        first = self.trigger_step is not None and not self.stall_rejected
-        stops = int(first) + sum(r.retrigger_step is not None for r in self.rounds)
-        return stops + sum(
+        return self.interruptions + sum(
             crossings(self.user, self.human, r.correction_q, self.trigger_threshold)
             for r in self.rounds
         )
@@ -219,6 +232,15 @@ class MenuProbe:
     Records the feedback situation the unlearned nominal plan provoked on a
     later goal and every candidate the approach proposed there; the menu
     metric reads the candidates against the persona's hidden bounds.
+    ``intent`` is the contrast the utterance was verbalized from, ``history``
+    the motion executed up to ``q_feedback``, ``trigger_speed`` the speed limit
+    the complaint was about (``None`` for a path limit) and
+    ``trigger_threshold`` the violation the persona stops the arm at.
+    ``choice`` is how the persona judged the menu, at the grounder's
+    magnitude, and ``correction_q`` the correction that would run: the chosen
+    candidate at that magnitude, or the one-frame stop pose when the grounder
+    moves nothing. ``spoken`` names the condition the complaint is about for
+    a combined persona. Probes pickled before 2026-11-21 lack these.
     """
 
     task: InteractionTask
@@ -233,3 +255,10 @@ class MenuProbe:
     candidates: dict[int, np.ndarray]
     chosen_label: int
     learned_terms: int
+    intent: CorrectionIntent | None = None
+    history: np.ndarray | None = None
+    trigger_speed: SpeedLimit | None = None
+    trigger_threshold: float = 0.02
+    choice: ChoiceResult | None = None
+    correction_q: np.ndarray | None = None
+    spoken: str = ""

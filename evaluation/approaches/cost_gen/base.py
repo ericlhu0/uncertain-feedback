@@ -95,6 +95,10 @@ class CostGen(abc.ABC):
         ]
         self._generated = [_round_cost(round_) for round_ in self._cost_rounds]
 
+    def rounds(self) -> list[CostRound]:
+        """Every round learned from so far, retired ones included."""
+        return list(self._cost_rounds)
+
     @abc.abstractmethod
     def learned_terms(self) -> list[GeneratedPythonCost]:
         """Whatever has been learned so far, as extra planning cost terms."""

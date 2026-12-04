@@ -461,3 +461,38 @@ def test_query_mdm_with_uncertainty_forwards_the_steering_spec() -> None:
         steering=spec,
     )
     assert gen.received_steering is spec
+
+
+class _NonFiniteSampleGenerator(_SteeringCaptureGenerator):
+    """Returns its first sample non-finite, as a diffusion draw rarely does."""
+
+    def generate_positions(self, *args: Any, **kwargs: Any) -> np.ndarray:
+        positions = super().generate_positions(*args, **kwargs)
+        positions[0] = np.nan
+        return positions
+
+
+def test_a_non_finite_sample_is_dropped_before_the_steering_prune() -> None:
+    """The prune solves every sample's arm by IK, which a non-finite one crashes."""
+    mpc = ArmMPC(
+        Human(),
+        feedback=FeedbackConfig(uq=UqConfig(diffusion_samples=3)),
+        clusterer=_OneClusterer(n_clusters=1),
+    )
+    spec = SteeringSpec(
+        cost=lambda x0: x0,
+        config=SteeringConfig(
+            bounds=(HiddenBound("elbow_flexion", "upper_bound", high=3.0),),
+        ),
+    )
+
+    mpc.query_mdm_with_uncertainty(
+        cast(Any, _NonFiniteSampleGenerator()),
+        "raise my left arm",
+        prefix=False,
+        auto_cluster=0,
+        steering=spec,
+    )
+
+    result = mpc.last_uq_result
+    assert result is not None and len(result.labels) == 2

@@ -271,6 +271,94 @@ MOVED_TOO_FAST = SimulatedUser(
     ),
 )
 
+
+def _combined(
+    name: str, description: str, feedback_text: str, *users: SimulatedUser
+) -> SimulatedUser:
+    """A persona with every one of ``users``' path and speed limits, unchanged."""
+    return SimulatedUser(
+        name=name,
+        description=description,
+        feedback_text=feedback_text,
+        bounds=tuple(bound for user in users for bound in user.bounds),
+        joint_limits=DEFAULT_ARM_JOINT_LIMITS,
+        speed_limits=tuple(limit for user in users for limit in user.speed_limits),
+    )
+
+
+# Two restrictions that can plausibly co-occur in one person, each kept
+# exactly as its single-condition persona defines it.
+COMBINED_COMPONENTS: dict[str, tuple[SimulatedUser, ...]] = {
+    "stroke_synergy_spasticity": (STROKE_FLEXOR_SYNERGY, SPASTIC_ELBOW_FLEXORS),
+    "stroke_spasticity_stiff_shoulder": (ADHESIVE_CAPSULITIS, SPASTIC_ELBOW_FLEXORS),
+    "frozen_shoulder_gentle": (ADHESIVE_CAPSULITIS, MOVED_TOO_FAST),
+    "painful_arc_gentle": (PAINFUL_ARC, MOVED_TOO_FAST),
+    "ac_arthropathy_gentle": (CROSS_BODY_PAIN, MOVED_TOO_FAST),
+    "subacromial_ac_pain": (PAINFUL_ARC, CROSS_BODY_PAIN),
+    "frozen_shoulder_ac_pain": (ADHESIVE_CAPSULITIS, CROSS_BODY_PAIN),
+}
+
+STROKE_SYNERGY_SPASTICITY = _combined(
+    "stroke_synergy_spasticity",
+    "Post-stroke arm with two upper motor neuron signs: the flexor synergy of "
+    "stroke_flexor_synergy and the velocity-dependent elbow-flexor catch of "
+    "spastic_elbow_flexors.",
+    "keep my elbow bent as you lift my arm, and straighten it slowly",
+    *COMBINED_COMPONENTS["stroke_synergy_spasticity"],
+)
+
+STROKE_SPASTICITY_STIFF_SHOULDER = _combined(
+    "stroke_spasticity_stiff_shoulder",
+    "Post-stroke arm with spastic elbow flexors (spastic_elbow_flexors) and a "
+    "painful, stiff shoulder whose elevation is capped as in "
+    "adhesive_capsulitis.",
+    "keep my arm low, and straighten my elbow slowly",
+    *COMBINED_COMPONENTS["stroke_spasticity_stiff_shoulder"],
+)
+
+FROZEN_SHOULDER_GENTLE = _combined(
+    "frozen_shoulder_gentle",
+    "Adhesive capsulitis in its painful freezing phase: elevation capped as in "
+    "adhesive_capsulitis, and the user wants to be moved at moved_too_fast's "
+    "gentle speeds.",
+    "keep my arm down and move it slowly",
+    *COMBINED_COMPONENTS["frozen_shoulder_gentle"],
+)
+
+PAINFUL_ARC_GENTLE = _combined(
+    "painful_arc_gentle",
+    "Irritable subacromial pain: the painful arc of painful_arc, and the user "
+    "wants to be moved at moved_too_fast's gentle speeds.",
+    "lifting my arm partway up hurts, so go slowly",
+    *COMBINED_COMPONENTS["painful_arc_gentle"],
+)
+
+AC_ARTHROPATHY_GENTLE = _combined(
+    "ac_arthropathy_gentle",
+    "Acromioclavicular arthropathy in an older adult: raised cross-body "
+    "adduction hurts as in cross_body_pain, and the user wants to be moved at "
+    "moved_too_fast's gentle speeds.",
+    "don't carry my arm up across my chest, and go slowly",
+    *COMBINED_COMPONENTS["ac_arthropathy_gentle"],
+)
+
+SUBACROMIAL_AC_PAIN = _combined(
+    "subacromial_ac_pain",
+    "Subacromial pain with acromioclavicular arthropathy: the painful arc of "
+    "painful_arc and the raised cross-body pain of cross_body_pain.",
+    "lifting my arm partway up hurts, and don't drag it across my chest",
+    *COMBINED_COMPONENTS["subacromial_ac_pain"],
+)
+
+FROZEN_SHOULDER_AC_PAIN = _combined(
+    "frozen_shoulder_ac_pain",
+    "Adhesive capsulitis with acromioclavicular arthropathy: elevation capped "
+    "as in adhesive_capsulitis, and raised cross-body adduction hurts as in "
+    "cross_body_pain.",
+    "keep my arm down, and don't bring it up across my chest",
+    *COMBINED_COMPONENTS["frozen_shoulder_ac_pain"],
+)
+
 PERSONAS: dict[str, SimulatedUser] = {
     user.name: user
     for user in (
@@ -286,6 +374,13 @@ PERSONAS: dict[str, SimulatedUser] = {
         CROSS_BODY_PAIN,
         SPASTIC_ELBOW_FLEXORS,
         MOVED_TOO_FAST,
+        STROKE_SYNERGY_SPASTICITY,
+        STROKE_SPASTICITY_STIFF_SHOULDER,
+        FROZEN_SHOULDER_GENTLE,
+        PAINFUL_ARC_GENTLE,
+        AC_ARTHROPATHY_GENTLE,
+        SUBACROMIAL_AC_PAIN,
+        FROZEN_SHOULDER_AC_PAIN,
     )
 }
 

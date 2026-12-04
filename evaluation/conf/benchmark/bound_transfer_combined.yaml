@@ -1,0 +1,19 @@
+# Bound transfer over the combined personas whose goals put both restrictions in play
+# (stroke_* combos excluded: their goals never did; outputs/slurm/exp2/in_play.py). Each
+# runs the first goal and four later goals of its first-listed condition's exp 1 sequence
+# (pair with mpc_config=evaluation/conf/mpc_transfer_combined.yaml). max_rounds caps the
+# learning goal only; the probes take one menu each.
+_target_: evaluation.benchmarks.base.InteractionBenchmark
+name: bound_transfer_combined
+personas:
+  [
+    frozen_shoulder_gentle,
+    painful_arc_gentle,
+    ac_arthropathy_gentle,
+    subacromial_ac_pain,
+    frozen_shoulder_ac_pain,
+  ]
+verbalizers: [everyday]
+use_persona_goals: true
+max_goals: 5
+max_rounds: 5

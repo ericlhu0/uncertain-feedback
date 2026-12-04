@@ -1,0 +1,9 @@
+# Pure LLM, no menu, no memory: GPT writes one correction per utterance and the robot
+# executes it (run with sim_chooser=robot_top). No cost learning, no steering.
+defaults:
+  - grounder: llm_free_form_single
+  - cost_gen: none
+  - steering: none
+  - _self_
+_target_: evaluation.approaches.base.Approach
+name: llm_single

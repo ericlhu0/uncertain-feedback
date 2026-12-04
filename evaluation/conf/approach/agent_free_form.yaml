@@ -1,7 +1,7 @@
-# The GPT-writes-the-motion baseline with the format left to GPT: 4
+# The LLM-writes-the-motion baseline with the format left to the LLM: 4
 # interpretations, each picking its own space, waypoints or frames, count and
-# timing, on gpt-6-sol at high reasoning effort (agent_waypoint runs on the
-# config's llm_cost.model, gpt-6-luna). No cost learning, no steering.
+# timing, on the config's llm_cost.model (the cost learner's model) at high
+# reasoning effort. No memory of earlier turns, no cost learning, no steering.
 defaults:
   - grounder: llm_free_form
   - cost_gen: none
@@ -10,4 +10,4 @@ defaults:
 _target_: evaluation.approaches.base.Approach
 name: agent_free_form
 grounder:
-  model: gpt-6-sol
+  history: none

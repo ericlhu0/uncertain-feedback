@@ -30,7 +30,9 @@ from uncertain_feedback.simulated_users.base import (
 )
 from uncertain_feedback.simulated_users.chooser import (
     ChoiceResult,
+    RequestVerdict,
     choose_correction,
+    judge_request,
     oracle_cluster_scores,
 )
 from uncertain_feedback.simulated_users.personas import PERSONAS, get_persona
@@ -70,12 +72,14 @@ __all__ = [
     "SimulatedUser",
     "SpeedLimit",
     "ChoiceResult",
+    "RequestVerdict",
     "choose_cluster",
     "choose_correction",
     "compute_violations",
     "feature_series",
     "first_complaint",
     "first_violation_step",
+    "judge_request",
     "noticed_speed_limit",
     "oracle_cluster_scores",
     "speed_margins",

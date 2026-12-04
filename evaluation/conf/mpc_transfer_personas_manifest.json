@@ -1,0 +1,1572 @@
+{
+  "config": "src/uncertain_feedback/planners/mpc/configs/mdm_llm_transfer.yaml",
+  "seed": 0,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "later_goals": 4,
+  "max_candidates": 600,
+  "personas": {
+    "adhesive_capsulitis": {
+      "goals": [
+        [
+          0.363,
+          0.295,
+          0.164
+        ],
+        [
+          0.028,
+          0.373,
+          0.321
+        ],
+        [
+          0.297,
+          0.353,
+          0.288
+        ],
+        [
+          0.003,
+          0.357,
+          0.152
+        ],
+        [
+          -0.116,
+          0.353,
+          0.256
+        ]
+      ],
+      "complete": true,
+      "tried": 569,
+      "rejected": {
+        "no_probe": 509,
+        "oracle_not_reached": 40,
+        "too_close": 15
+      },
+      "accepted": [
+        {
+          "goal": [
+            0.363,
+            0.295,
+            0.164
+          ],
+          "candidate": 111,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 21,
+              "complaint": "path",
+              "utterance": "move my arm up a bit"
+            },
+            {
+              "seed": 1,
+              "trigger": 20,
+              "complaint": "path",
+              "utterance": "move my arm up a bit"
+            },
+            {
+              "seed": 2,
+              "trigger": 20,
+              "complaint": "path",
+              "utterance": "move my arm up a bit"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.028,
+            0.373,
+            0.321
+          ],
+          "candidate": 117,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 8,
+              "complaint": "path",
+              "utterance": "keep my arm lower"
+            },
+            {
+              "seed": 1,
+              "trigger": 13,
+              "complaint": "path",
+              "utterance": "keep my arm closer to my body"
+            },
+            {
+              "seed": 2,
+              "trigger": 7,
+              "complaint": "path",
+              "utterance": "move my elbow down a bit"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.297,
+            0.353,
+            0.288
+          ],
+          "candidate": 143,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 10,
+              "complaint": "path",
+              "utterance": "move my arm in toward my body a bit"
+            },
+            {
+              "seed": 1,
+              "trigger": 6,
+              "complaint": "path",
+              "utterance": "move my arm in toward my body a bit"
+            },
+            {
+              "seed": 2,
+              "trigger": 4,
+              "complaint": "path",
+              "utterance": "keep my arm further back"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.003,
+            0.357,
+            0.152
+          ],
+          "candidate": 383,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 5,
+              "complaint": "path",
+              "utterance": "keep my arm further back"
+            },
+            {
+              "seed": 1,
+              "trigger": 3,
+              "complaint": "path",
+              "utterance": "move my elbow down a bit"
+            },
+            {
+              "seed": 2,
+              "trigger": 5,
+              "complaint": "path",
+              "utterance": "move my arm down and forward a bit"
+            }
+          ]
+        },
+        {
+          "goal": [
+            -0.116,
+            0.353,
+            0.256
+          ],
+          "candidate": 569,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 11,
+              "complaint": "path",
+              "utterance": "keep my arm lower"
+            },
+            {
+              "seed": 1,
+              "trigger": 8,
+              "complaint": "path",
+              "utterance": "keep my arm lower"
+            },
+            {
+              "seed": 2,
+              "trigger": 11,
+              "complaint": "path",
+              "utterance": "bend my elbow more"
+            }
+          ]
+        }
+      ]
+    },
+    "elbow_contracture": {
+      "goals": [
+        [
+          0.356,
+          -0.275,
+          0.149
+        ]
+      ],
+      "complete": false,
+      "tried": 600,
+      "rejected": {
+        "no_probe": 583,
+        "too_close": 16
+      },
+      "accepted": [
+        {
+          "goal": [
+            0.356,
+            -0.275,
+            0.149
+          ],
+          "candidate": 32,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 5,
+              "complaint": "path",
+              "utterance": "move my arm in toward my body a bit"
+            },
+            {
+              "seed": 1,
+              "trigger": 5,
+              "complaint": "path",
+              "utterance": "move my arm in toward my body and forward a bit"
+            },
+            {
+              "seed": 2,
+              "trigger": 5,
+              "complaint": "path",
+              "utterance": "keep my arm lower"
+            }
+          ]
+        }
+      ]
+    },
+    "painful_arc": {
+      "goals": [
+        [
+          0.399,
+          0.162,
+          0.319
+        ],
+        [
+          0.171,
+          0.33,
+          0.317
+        ],
+        [
+          -0.039,
+          0.305,
+          0.294
+        ],
+        [
+          0.129,
+          0.339,
+          0.223
+        ],
+        [
+          -0.087,
+          0.275,
+          0.166
+        ]
+      ],
+      "complete": true,
+      "tried": 587,
+      "rejected": {
+        "no_probe": 510,
+        "oracle_not_reached": 44,
+        "too_close": 27,
+        "oracle_complains": 1
+      },
+      "accepted": [
+        {
+          "goal": [
+            0.399,
+            0.162,
+            0.319
+          ],
+          "candidate": 6,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 16,
+              "complaint": "path",
+              "utterance": "move my arm up and forward a bit"
+            },
+            {
+              "seed": 1,
+              "trigger": 16,
+              "complaint": "path",
+              "utterance": "bend my elbow more"
+            },
+            {
+              "seed": 2,
+              "trigger": 17,
+              "complaint": "path",
+              "utterance": "move my arm up a bit"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.171,
+            0.33,
+            0.317
+          ],
+          "candidate": 21,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 3,
+              "complaint": "path",
+              "utterance": "move my elbow down a bit"
+            },
+            {
+              "seed": 1,
+              "trigger": 5,
+              "complaint": "path",
+              "utterance": "move my elbow down a bit"
+            },
+            {
+              "seed": 2,
+              "trigger": 5,
+              "complaint": "path",
+              "utterance": "move my elbow down and in toward my body a bit"
+            }
+          ]
+        },
+        {
+          "goal": [
+            -0.039,
+            0.305,
+            0.294
+          ],
+          "candidate": 255,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 9,
+              "complaint": "path",
+              "utterance": "keep my arm lower"
+            },
+            {
+              "seed": 1,
+              "trigger": 11,
+              "complaint": "path",
+              "utterance": "move my arm out to the side more"
+            },
+            {
+              "seed": 2,
+              "trigger": 10,
+              "complaint": "path",
+              "utterance": "move my arm out to the side more"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.129,
+            0.339,
+            0.223
+          ],
+          "candidate": 485,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 8,
+              "complaint": "path",
+              "utterance": "keep my arm lower"
+            },
+            {
+              "seed": 1,
+              "trigger": 6,
+              "complaint": "path",
+              "utterance": "move my arm down and forward a bit"
+            },
+            {
+              "seed": 2,
+              "trigger": 3,
+              "complaint": "path",
+              "utterance": "move my arm down and in toward my body a bit"
+            }
+          ]
+        },
+        {
+          "goal": [
+            -0.087,
+            0.275,
+            0.166
+          ],
+          "candidate": 587,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 10,
+              "complaint": "path",
+              "utterance": "keep my arm lower"
+            },
+            {
+              "seed": 1,
+              "trigger": 12,
+              "complaint": "path",
+              "utterance": "move my arm out to the side more"
+            },
+            {
+              "seed": 2,
+              "trigger": 11,
+              "complaint": "path",
+              "utterance": "move my arm out to the side more"
+            }
+          ]
+        }
+      ]
+    },
+    "stroke_flexor_synergy": {
+      "goals": [
+        [
+          0.282,
+          0.408,
+          0.276
+        ],
+        [
+          0.015,
+          0.444,
+          0.122
+        ],
+        [
+          0.44,
+          0.463,
+          0.189
+        ],
+        [
+          0.086,
+          0.369,
+          0.196
+        ],
+        [
+          0.187,
+          0.488,
+          0.291
+        ]
+      ],
+      "complete": true,
+      "tried": 535,
+      "rejected": {
+        "no_probe": 497,
+        "oracle_not_reached": 23,
+        "too_close": 9,
+        "oracle_complains": 1
+      },
+      "accepted": [
+        {
+          "goal": [
+            0.282,
+            0.408,
+            0.276
+          ],
+          "candidate": 112,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 22,
+              "complaint": "path",
+              "utterance": "move my arm up a bit"
+            },
+            {
+              "seed": 1,
+              "trigger": 22,
+              "complaint": "path",
+              "utterance": "bend my elbow more"
+            },
+            {
+              "seed": 2,
+              "trigger": 21,
+              "complaint": "path",
+              "utterance": "move my arm up a bit"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.015,
+            0.444,
+            0.122
+          ],
+          "candidate": 157,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 4,
+              "complaint": "path",
+              "utterance": "move my elbow down a bit"
+            },
+            {
+              "seed": 1,
+              "trigger": 6,
+              "complaint": "path",
+              "utterance": "move my elbow down a bit"
+            },
+            {
+              "seed": 2,
+              "trigger": 6,
+              "complaint": "path",
+              "utterance": "move my arm down and forward a bit"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.44,
+            0.463,
+            0.189
+          ],
+          "candidate": 447,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 20,
+              "complaint": "path",
+              "utterance": "keep my arm lower"
+            },
+            {
+              "seed": 1,
+              "trigger": 5,
+              "complaint": "path",
+              "utterance": "bend my elbow more"
+            },
+            {
+              "seed": 2,
+              "trigger": 11,
+              "complaint": "path",
+              "utterance": "move my arm out to the side more"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.086,
+            0.369,
+            0.196
+          ],
+          "candidate": 510,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 3,
+              "complaint": "path",
+              "utterance": "move my arm out to the side a bit"
+            },
+            {
+              "seed": 1,
+              "trigger": 3,
+              "complaint": "path",
+              "utterance": "keep my arm lower"
+            },
+            {
+              "seed": 2,
+              "trigger": 6,
+              "complaint": "path",
+              "utterance": "keep my arm lower"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.187,
+            0.488,
+            0.291
+          ],
+          "candidate": 535,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 5,
+              "complaint": "path",
+              "utterance": "bend my elbow more"
+            },
+            {
+              "seed": 1,
+              "trigger": 11,
+              "complaint": "path",
+              "utterance": "keep my arm lower"
+            },
+            {
+              "seed": 2,
+              "trigger": 10,
+              "complaint": "path",
+              "utterance": "keep my arm lower"
+            }
+          ]
+        }
+      ]
+    },
+    "out_of_synergy_reach_preference": {
+      "goals": [
+        [
+          0.221,
+          0.615,
+          0.122
+        ],
+        [
+          0.221,
+          0.319,
+          0.303
+        ],
+        [
+          -0.015,
+          0.164,
+          0.251
+        ],
+        [
+          -0.011,
+          0.471,
+          0.171
+        ],
+        [
+          0.224,
+          0.523,
+          0.175
+        ]
+      ],
+      "complete": true,
+      "tried": 177,
+      "rejected": {
+        "no_probe": 167,
+        "oracle_not_reached": 2,
+        "too_close": 2,
+        "oracle_complains": 1
+      },
+      "accepted": [
+        {
+          "goal": [
+            0.221,
+            0.615,
+            0.122
+          ],
+          "candidate": 143,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 27,
+              "complaint": "path",
+              "utterance": "move my elbow up a bit"
+            },
+            {
+              "seed": 1,
+              "trigger": 29,
+              "complaint": "path",
+              "utterance": "move my arm out to the side more"
+            },
+            {
+              "seed": 2,
+              "trigger": 29,
+              "complaint": "path",
+              "utterance": "move my arm up and back a bit"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.221,
+            0.319,
+            0.303
+          ],
+          "candidate": 145,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 24,
+              "complaint": "path",
+              "utterance": "keep my arm lower"
+            },
+            {
+              "seed": 1,
+              "trigger": 22,
+              "complaint": "path",
+              "utterance": "straighten my elbow more"
+            },
+            {
+              "seed": 2,
+              "trigger": 22,
+              "complaint": "path",
+              "utterance": "keep my arm lower"
+            }
+          ]
+        },
+        {
+          "goal": [
+            -0.015,
+            0.164,
+            0.251
+          ],
+          "candidate": 156,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 7,
+              "complaint": "path",
+              "utterance": "keep my arm lower"
+            },
+            {
+              "seed": 1,
+              "trigger": 7,
+              "complaint": "path",
+              "utterance": "straighten my elbow more"
+            },
+            {
+              "seed": 2,
+              "trigger": 8,
+              "complaint": "path",
+              "utterance": "straighten my elbow more"
+            }
+          ]
+        },
+        {
+          "goal": [
+            -0.011,
+            0.471,
+            0.171
+          ],
+          "candidate": 162,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 8,
+              "complaint": "path",
+              "utterance": "move my arm forward and in toward my body a bit"
+            },
+            {
+              "seed": 1,
+              "trigger": 5,
+              "complaint": "path",
+              "utterance": "move my arm forward and in toward my body a bit"
+            },
+            {
+              "seed": 2,
+              "trigger": 7,
+              "complaint": "path",
+              "utterance": "move my arm forward and in toward my body a bit"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.224,
+            0.523,
+            0.175
+          ],
+          "candidate": 177,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 5,
+              "complaint": "path",
+              "utterance": "move my arm in toward my body a bit"
+            },
+            {
+              "seed": 1,
+              "trigger": 2,
+              "complaint": "path",
+              "utterance": "straighten my elbow more"
+            },
+            {
+              "seed": 2,
+              "trigger": 8,
+              "complaint": "path",
+              "utterance": "straighten my elbow more"
+            }
+          ]
+        }
+      ]
+    },
+    "triceps_long_head_contracture": {
+      "goals": [
+        [
+          0.153,
+          0.601,
+          -0.001
+        ],
+        [
+          0.229,
+          -0.308,
+          0.191
+        ],
+        [
+          0.279,
+          0.608,
+          0.112
+        ],
+        [
+          0.238,
+          0.471,
+          0.135
+        ],
+        [
+          0.115,
+          0.441,
+          0.181
+        ]
+      ],
+      "complete": true,
+      "tried": 239,
+      "rejected": {
+        "no_probe": 225,
+        "oracle_complains": 2,
+        "oracle_not_reached": 3,
+        "too_close": 4
+      },
+      "accepted": [
+        {
+          "goal": [
+            0.153,
+            0.601,
+            -0.001
+          ],
+          "candidate": 33,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 27,
+              "complaint": "path",
+              "utterance": "move my arm up a bit"
+            },
+            {
+              "seed": 1,
+              "trigger": 28,
+              "complaint": "path",
+              "utterance": "move my arm up and out to the side a bit"
+            },
+            {
+              "seed": 2,
+              "trigger": 30,
+              "complaint": "path",
+              "utterance": "move my arm back and up a bit"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.229,
+            -0.308,
+            0.191
+          ],
+          "candidate": 114,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 6,
+              "complaint": "path",
+              "utterance": "move my arm forward a bit"
+            },
+            {
+              "seed": 1,
+              "trigger": 8,
+              "complaint": "path",
+              "utterance": "move my arm forward and out to the side"
+            },
+            {
+              "seed": 2,
+              "trigger": 3,
+              "complaint": "path",
+              "utterance": "move my arm out to the side and forward a bit"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.279,
+            0.608,
+            0.112
+          ],
+          "candidate": 130,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 28,
+              "complaint": "path",
+              "utterance": "move my elbow up a bit"
+            },
+            {
+              "seed": 1,
+              "trigger": 26,
+              "complaint": "path",
+              "utterance": "move my arm up and back a bit"
+            },
+            {
+              "seed": 2,
+              "trigger": 25,
+              "complaint": "path",
+              "utterance": "move my arm up a bit"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.238,
+            0.471,
+            0.135
+          ],
+          "candidate": 171,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 12,
+              "complaint": "path",
+              "utterance": "move my arm out to the side more"
+            },
+            {
+              "seed": 1,
+              "trigger": 10,
+              "complaint": "path",
+              "utterance": "straighten my elbow more"
+            },
+            {
+              "seed": 2,
+              "trigger": 8,
+              "complaint": "path",
+              "utterance": "straighten my elbow more"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.115,
+            0.441,
+            0.181
+          ],
+          "candidate": 239,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 4,
+              "complaint": "path",
+              "utterance": "straighten my elbow more"
+            },
+            {
+              "seed": 1,
+              "trigger": 4,
+              "complaint": "path",
+              "utterance": "move my elbow in toward my body and forward a bit"
+            },
+            {
+              "seed": 2,
+              "trigger": 5,
+              "complaint": "path",
+              "utterance": "keep my arm closer to my body"
+            }
+          ]
+        }
+      ]
+    },
+    "biceps_long_head_contracture": {
+      "goals": [],
+      "complete": false,
+      "tried": 600,
+      "rejected": {
+        "no_probe": 600
+      },
+      "accepted": []
+    },
+    "brachial_plexus_mechanosensitivity": {
+      "goals": [
+        [
+          0.541,
+          -0.129,
+          0.142
+        ],
+        [
+          0.414,
+          0.509,
+          0.049
+        ]
+      ],
+      "complete": false,
+      "tried": 600,
+      "rejected": {
+        "no_probe": 546,
+        "too_close": 11,
+        "oracle_complains": 41
+      },
+      "accepted": [
+        {
+          "goal": [
+            0.541,
+            -0.129,
+            0.142
+          ],
+          "candidate": 24,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 15,
+              "complaint": "path",
+              "utterance": "keep my arm lower"
+            },
+            {
+              "seed": 1,
+              "trigger": 13,
+              "complaint": "path",
+              "utterance": "bend my elbow more"
+            },
+            {
+              "seed": 2,
+              "trigger": 11,
+              "complaint": "path",
+              "utterance": "keep my arm closer to my body"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.414,
+            0.509,
+            0.049
+          ],
+          "candidate": 322,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 6,
+              "complaint": "path",
+              "utterance": "bend my elbow more"
+            },
+            {
+              "seed": 1,
+              "trigger": 5,
+              "complaint": "path",
+              "utterance": "bend my elbow more"
+            },
+            {
+              "seed": 2,
+              "trigger": 8,
+              "complaint": "path",
+              "utterance": "bend my elbow more"
+            }
+          ]
+        }
+      ]
+    },
+    "cross_body_pain": {
+      "goals": [
+        [
+          -0.001,
+          0.377,
+          0.14
+        ],
+        [
+          0.076,
+          0.617,
+          0.072
+        ],
+        [
+          0.016,
+          -0.056,
+          0.347
+        ],
+        [
+          -0.027,
+          0.532,
+          0.207
+        ],
+        [
+          -0.103,
+          0.4,
+          0.11
+        ]
+      ],
+      "complete": true,
+      "tried": 529,
+      "rejected": {
+        "no_probe": 506,
+        "oracle_complains": 1,
+        "too_close": 17
+      },
+      "accepted": [
+        {
+          "goal": [
+            -0.001,
+            0.377,
+            0.14
+          ],
+          "candidate": 67,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 23,
+              "complaint": "path",
+              "utterance": "move my elbow up and forward a bit"
+            },
+            {
+              "seed": 1,
+              "trigger": 19,
+              "complaint": "path",
+              "utterance": "move my arm up a bit"
+            },
+            {
+              "seed": 2,
+              "trigger": 15,
+              "complaint": "path",
+              "utterance": "move my arm up a bit"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.076,
+            0.617,
+            0.072
+          ],
+          "candidate": 124,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 3,
+              "complaint": "path",
+              "utterance": "move my arm out to the side more"
+            },
+            {
+              "seed": 1,
+              "trigger": 11,
+              "complaint": "path",
+              "utterance": "move my arm out to the side more"
+            },
+            {
+              "seed": 2,
+              "trigger": 10,
+              "complaint": "path",
+              "utterance": "move my arm out to the side more"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.016,
+            -0.056,
+            0.347
+          ],
+          "candidate": 163,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 12,
+              "complaint": "path",
+              "utterance": "keep my arm lower"
+            },
+            {
+              "seed": 1,
+              "trigger": 4,
+              "complaint": "path",
+              "utterance": "move my arm out to the side a bit"
+            },
+            {
+              "seed": 2,
+              "trigger": 4,
+              "complaint": "path",
+              "utterance": "move my arm out to the side and forward a bit"
+            }
+          ]
+        },
+        {
+          "goal": [
+            -0.027,
+            0.532,
+            0.207
+          ],
+          "candidate": 425,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 17,
+              "complaint": "path",
+              "utterance": "move my elbow up a bit"
+            },
+            {
+              "seed": 1,
+              "trigger": 10,
+              "complaint": "path",
+              "utterance": "move my arm out to the side more"
+            },
+            {
+              "seed": 2,
+              "trigger": 14,
+              "complaint": "path",
+              "utterance": "move my arm up a bit"
+            }
+          ]
+        },
+        {
+          "goal": [
+            -0.103,
+            0.4,
+            0.11
+          ],
+          "candidate": 529,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 4,
+              "complaint": "path",
+              "utterance": "move my elbow out to the side a bit"
+            },
+            {
+              "seed": 1,
+              "trigger": 4,
+              "complaint": "path",
+              "utterance": "move my arm forward and out to the side a bit"
+            },
+            {
+              "seed": 2,
+              "trigger": 6,
+              "complaint": "path",
+              "utterance": "move my arm out to the side more"
+            }
+          ]
+        }
+      ]
+    },
+    "spastic_elbow_flexors": {
+      "goals": [
+        [
+          0.427,
+          0.55,
+          0.071
+        ],
+        [
+          0.114,
+          -0.154,
+          0.424
+        ],
+        [
+          0.452,
+          0.015,
+          0.384
+        ],
+        [
+          0.415,
+          -0.238,
+          0.2
+        ],
+        [
+          0.113,
+          0.55,
+          0.3
+        ]
+      ],
+      "complete": true,
+      "tried": 161,
+      "rejected": {
+        "no_probe": 155,
+        "too_close": 1
+      },
+      "accepted": [
+        {
+          "goal": [
+            0.427,
+            0.55,
+            0.071
+          ],
+          "candidate": 143,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 20,
+              "complaint": "elbow_flexion_rate",
+              "utterance": "slow down, you're straightening my elbow too fast"
+            },
+            {
+              "seed": 1,
+              "trigger": 14,
+              "complaint": "elbow_flexion_rate",
+              "utterance": "slow down, you're straightening my elbow too fast"
+            },
+            {
+              "seed": 2,
+              "trigger": 31,
+              "complaint": "elbow_flexion_rate",
+              "utterance": "slow down, you're straightening my elbow too fast"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.114,
+            -0.154,
+            0.424
+          ],
+          "candidate": 146,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 31,
+              "complaint": "elbow_flexion_rate",
+              "utterance": "slow down, you're straightening my elbow too fast"
+            },
+            {
+              "seed": 1,
+              "trigger": 34,
+              "complaint": "elbow_flexion_rate",
+              "utterance": "slow down, you're straightening my elbow too fast"
+            },
+            {
+              "seed": 2,
+              "trigger": 29,
+              "complaint": "elbow_flexion_rate",
+              "utterance": "slow down, you're straightening my elbow too fast"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.452,
+            0.015,
+            0.384
+          ],
+          "candidate": 150,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 11,
+              "complaint": "elbow_flexion_rate",
+              "utterance": "slow down, you're straightening my elbow too fast"
+            },
+            {
+              "seed": 1,
+              "trigger": 10,
+              "complaint": "elbow_flexion_rate",
+              "utterance": "slow down, you're straightening my elbow too fast"
+            },
+            {
+              "seed": 2,
+              "trigger": 11,
+              "complaint": "elbow_flexion_rate",
+              "utterance": "slow down, you're straightening my elbow too fast"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.415,
+            -0.238,
+            0.2
+          ],
+          "candidate": 158,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 8,
+              "complaint": "elbow_flexion_rate",
+              "utterance": "slow down, you're straightening my elbow too fast"
+            },
+            {
+              "seed": 1,
+              "trigger": 7,
+              "complaint": "elbow_flexion_rate",
+              "utterance": "slow down, you're straightening my elbow too fast"
+            },
+            {
+              "seed": 2,
+              "trigger": 6,
+              "complaint": "elbow_flexion_rate",
+              "utterance": "slow down, you're straightening my elbow too fast"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.113,
+            0.55,
+            0.3
+          ],
+          "candidate": 161,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 33,
+              "complaint": "elbow_flexion_rate",
+              "utterance": "slow down, you're straightening my elbow too fast"
+            },
+            {
+              "seed": 1,
+              "trigger": 34,
+              "complaint": "elbow_flexion_rate",
+              "utterance": "slow down, you're straightening my elbow too fast"
+            },
+            {
+              "seed": 2,
+              "trigger": 30,
+              "complaint": "elbow_flexion_rate",
+              "utterance": "slow down, you're straightening my elbow too fast"
+            }
+          ]
+        }
+      ]
+    },
+    "moved_too_fast": {
+      "goals": [
+        [
+          0.355,
+          -0.227,
+          0.291
+        ],
+        [
+          0.277,
+          -0.083,
+          0.354
+        ],
+        [
+          0.16,
+          -0.074,
+          0.29
+        ],
+        [
+          0.219,
+          -0.163,
+          0.382
+        ],
+        [
+          0.136,
+          -0.096,
+          0.445
+        ]
+      ],
+      "complete": true,
+      "tried": 22,
+      "rejected": {
+        "oracle_complains": 14,
+        "too_close": 3
+      },
+      "accepted": [
+        {
+          "goal": [
+            0.355,
+            -0.227,
+            0.291
+          ],
+          "candidate": 9,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 5,
+              "complaint": "wrist_speed",
+              "utterance": "slow down, you're moving my hand too fast"
+            },
+            {
+              "seed": 1,
+              "trigger": 5,
+              "complaint": "wrist_speed",
+              "utterance": "slow down, you're moving my hand too fast"
+            },
+            {
+              "seed": 2,
+              "trigger": 5,
+              "complaint": "elbow_speed",
+              "utterance": "slow down, you're moving my elbow too fast"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.277,
+            -0.083,
+            0.354
+          ],
+          "candidate": 10,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 5,
+              "complaint": "wrist_speed",
+              "utterance": "slow down, you're moving my hand too fast"
+            },
+            {
+              "seed": 1,
+              "trigger": 5,
+              "complaint": "wrist_speed",
+              "utterance": "slow down, you're moving my hand too fast"
+            },
+            {
+              "seed": 2,
+              "trigger": 5,
+              "complaint": "wrist_speed",
+              "utterance": "slow down, you're moving my hand too fast"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.16,
+            -0.074,
+            0.29
+          ],
+          "candidate": 14,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 5,
+              "complaint": "wrist_speed",
+              "utterance": "slow down, you're moving my hand too fast"
+            },
+            {
+              "seed": 1,
+              "trigger": 5,
+              "complaint": "wrist_speed",
+              "utterance": "slow down, you're moving my hand too fast"
+            },
+            {
+              "seed": 2,
+              "trigger": 5,
+              "complaint": "elbow_speed",
+              "utterance": "slow down, you're moving my elbow too fast"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.219,
+            -0.163,
+            0.382
+          ],
+          "candidate": 17,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 5,
+              "complaint": "elbow_speed",
+              "utterance": "slow down, you're moving my elbow too fast"
+            },
+            {
+              "seed": 1,
+              "trigger": 7,
+              "complaint": "wrist_speed",
+              "utterance": "slow down, you're moving my hand too fast"
+            },
+            {
+              "seed": 2,
+              "trigger": 7,
+              "complaint": "elbow_speed",
+              "utterance": "slow down, you're moving my elbow too fast"
+            }
+          ]
+        },
+        {
+          "goal": [
+            0.136,
+            -0.096,
+            0.445
+          ],
+          "candidate": 22,
+          "seeds": [
+            {
+              "seed": 0,
+              "trigger": 5,
+              "complaint": "elbow_speed",
+              "utterance": "slow down, you're moving my elbow too fast"
+            },
+            {
+              "seed": 1,
+              "trigger": 5,
+              "complaint": "elbow_speed",
+              "utterance": "slow down, you're moving my elbow too fast"
+            },
+            {
+              "seed": 2,
+              "trigger": 5,
+              "complaint": "elbow_speed",
+              "utterance": "slow down, you're moving my elbow too fast"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

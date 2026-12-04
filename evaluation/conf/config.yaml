@@ -18,6 +18,9 @@ resume_from: null
 # progress | random | robot_top: no user choice, the robot runs its own top candidate as
 # proposed).
 sim_chooser: null
+# Later goals of run_bound_transfer.py: probe (one menu each, after the unlearned plan
+# provokes a complaint) | episodes (each played end to end with what was learned).
+later_goals: probe
 # Goal-stall proposals: a rollout that stalls short of the goal offers the persona
 # a path with the blocking learned costs left out (see README "Goal stalls").
 # Adds cartesian.stall with defaults unless mpc_config sets its own; false

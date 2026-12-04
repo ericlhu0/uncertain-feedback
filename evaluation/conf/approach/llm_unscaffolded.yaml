@@ -1,0 +1,10 @@
+# Unscaffolded LLM end to end (run with sim_chooser=robot_top): one motion or
+# words per turn, its own conversation across goals, no menu, no cost learning,
+# no steering.
+defaults:
+  - grounder: llm_unscaffolded
+  - cost_gen: none
+  - steering: none
+  - _self_
+_target_: evaluation.approaches.base.Approach
+name: llm_unscaffolded

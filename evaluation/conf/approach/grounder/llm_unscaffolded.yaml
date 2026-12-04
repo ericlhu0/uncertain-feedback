@@ -1,0 +1,8 @@
+# Unscaffolded LLM agent: the task and the robot's action interface (speak and/or
+# execute a motion) only; never told to ask, infer limits or personalize. A
+# role-played persona answers when it speaks without moving.
+_target_: evaluation.approaches.grounders.llm_agent.UnscaffoldedLlmGrounder
+model: claude-fable-5-1
+persona_model: claude-sonnet-5-5
+max_questions: 3
+n_frames: 16

@@ -75,6 +75,11 @@ class SpendLedger:
                     json.dumps({"in": tokens_in, "out": tokens_out, "usd": usd}) + "\n"
                 )
 
+    def meter_all(self) -> None:
+        """Record every response of every OpenAI model created from here on,
+        including the ones deep inside cost generation and grounders."""
+        OpenAIModel.default_usage_hook = self.record
+
     def meter(self, model: OpenAIModel) -> OpenAIModel:
         """Record every response ``model`` receives from here on."""
         model.usage_hook = self.record

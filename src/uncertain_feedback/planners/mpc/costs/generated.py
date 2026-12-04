@@ -274,6 +274,14 @@ class GeneratedPythonCost(TrajectoryCost):
         excess = self._excess(self._path, features)
         return np.sum(excess, axis=0)[0] if excess else np.zeros(len(q))
 
+    def step_speed_excess(self, q: np.ndarray) -> np.ndarray:
+        """Summed speed-limit excess at each step of ``q`` ``(M, 7)``, ``(M - 1,)``."""
+        features = arm_motion_series(
+            np.asarray(q, dtype=np.float64)[None], self.context
+        )
+        excess = self._excess(self._speed, features)
+        return np.sum(excess, axis=0)[0] if excess else np.zeros(len(q) - 1)
+
     def path_excess(self, q_trajs: np.ndarray) -> np.ndarray:
         """Worst-step path excess of ``(N, T, 7)`` rollouts beyond their start, ``(N,)``.
 

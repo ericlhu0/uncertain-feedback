@@ -12,6 +12,9 @@ from .base_model import BaseModel
 class OpenAIModel(BaseModel):
     """OpenAI API wrapper supporting text and image inputs."""
 
+    # Every new model's usage_hook unless set; SpendLedger.meter_all sets it.
+    default_usage_hook: Optional[Callable[[Any], None]] = None
+
     def __init__(
         self,
         model: str,
@@ -45,7 +48,9 @@ class OpenAIModel(BaseModel):
         self.system_prompt = system_prompt
         self.api_mode = api_mode
         # Called with every response's token usage, e.g. by a SpendLedger.
-        self.usage_hook: Optional[Callable[[Any], None]] = None
+        self.usage_hook: Optional[Callable[[Any], None]] = (
+            OpenAIModel.default_usage_hook
+        )
         self.client = OpenAI(
             api_key=os.getenv("OPENAI_API_KEY"),
             organization=os.getenv("OPENAI_ORG_ID"),

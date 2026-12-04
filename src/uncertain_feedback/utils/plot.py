@@ -608,6 +608,9 @@ class ArmVisualizer:  # pylint: disable=too-many-instance-attributes
         frame_colors: list[str] | None = None,
         mdm_goal_q: np.ndarray | None = None,
         fps: int = 20,
+        overlays: dict[str, tuple[int, np.ndarray, str]] | None = None,
+        rollout_label: str | None = None,
+        legend_title: str | None = None,
     ) -> None:
         """Render a pre-computed rollout to video using the 3-panel MPC layout.
 
@@ -625,6 +628,15 @@ class ArmVisualizer:  # pylint: disable=too-many-instance-attributes
             mdm_goal_q:      ``(3, 3)`` arm axis-angles for the MDM trajectory
                              end-frame, shown as an orange dashed skeleton.
             fps:             Frames per second.
+            overlays:        Extra arms ``{label: (start, (L, 3, 3) frames,
+                             color)}``, hidden before video frame ``start``,
+                             then played with a dashed wrist trace and held on
+                             their last frame (2-D panels only). The video runs
+                             until the rollout and every overlay have ended;
+                             the rollout holds its last frame too.
+            rollout_label:   Legend entry for the rollout arm when overlays
+                             are drawn.
+            legend_title:    Title of that legend.
         """
         import imageio  # pylint: disable=import-outside-toplevel
         from matplotlib.backends.backend_agg import (  # pylint: disable=import-outside-toplevel
@@ -641,7 +653,22 @@ class ArmVisualizer:  # pylint: disable=too-many-instance-attributes
                 ]
             )  # (T, 22, 3)
             ref_body = body_pos if body_pos is not None else self.fk.tpose_all_joints
-            arm_pts_all = all_pos[:, LEFT_ARM_JOINT_INDICES_22].reshape(-1, 3)
+            overlays = overlays or {}
+            overlay_pos = {
+                label: np.stack(
+                    [
+                        self.fk.full_body_positions(frame, spine3_pos, spine3_aa)
+                        for frame in frames
+                    ]
+                )
+                for label, (_, frames, _) in overlays.items()
+            }
+            arm_pts_all = np.vstack(
+                [
+                    positions[:, LEFT_ARM_JOINT_INDICES_22].reshape(-1, 3)
+                    for positions in (all_pos, *overlay_pos.values())
+                ]
+            )
             lims = _cube_lims(np.vstack([arm_pts_all, ref_body]))
 
             # Create figure with Agg canvas directly — avoids touching global pyplot
@@ -706,17 +733,66 @@ class ArmVisualizer:  # pylint: disable=too-many-instance-attributes
                         seg = goal_full[[pi, ci]]
                         line.set_data(seg[:, a2["hi"]], seg[:, a2["vi"]])
 
+            overlay_artists = {
+                label: [
+                    (
+                        a2,
+                        [
+                            a2["ax"].plot(
+                                [],
+                                [],
+                                color=color,
+                                lw=2.2,
+                                alpha=0.85,
+                                label=label if k == 0 else None,
+                            )[0]
+                            for k in range(len(LEFT_ARM_BONE_PAIRS_22))
+                        ],
+                        a2["ax"].plot([], [], color=color, lw=1, ls="--")[0],
+                    )
+                    for a2 in artists_2d
+                ]
+                for label, (_, _, color) in overlays.items()
+            }
+            if overlays:
+                handles = [entries[0][1][0] for entries in overlay_artists.values()]
+                if rollout_label is not None:
+                    handles.append(
+                        plt.Line2D([], [], color=ArmVisualizer.TARGET_COLOR, lw=2.2)
+                    )
+                labels = list(overlays) + (
+                    [rollout_label] if rollout_label is not None else []
+                )
+                # Below the panels, so it never covers an arm.
+                fig.legend(
+                    handles,
+                    labels,
+                    loc="lower center",
+                    ncol=len(labels),
+                    fontsize=7,
+                    title=legend_title,
+                    title_fontsize=7,
+                )
+
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 fig.tight_layout()
+            if overlays:
+                fig.subplots_adjust(bottom=0.3)
 
             wrist_trace: list[np.ndarray] = []
             frames_out: list[np.ndarray] = []
-            n_steps = len(rollout) - 1
-            for i, q in enumerate(rollout):
-                pos = all_pos[i]
+            n_frames = max(
+                [len(rollout)]
+                + [start + len(frames) for start, frames, _ in overlays.values()]
+            )
+            n_steps = n_frames - 1
+            for i in range(n_frames):
+                q = rollout[min(i, len(rollout) - 1)]
+                pos = all_pos[min(i, len(rollout) - 1)]
                 arm_pts = pos[LEFT_ARM_JOINT_INDICES_22]
-                wrist_trace.append(pos[_WRIST_IDX])
+                if i < len(rollout):
+                    wrist_trace.append(pos[_WRIST_IDX])
                 color = (
                     frame_colors[i]
                     if frame_colors is not None
@@ -739,6 +815,19 @@ class ArmVisualizer:  # pylint: disable=too-many-instance-attributes
                     color=color,
                     trace_color=trace_color,
                 )
+                for label, (start, frames, _) in overlays.items():
+                    k = min(i - start, len(frames) - 1)
+                    shown = overlay_pos[label][: max(k + 1, 0)]
+                    for a2, bones, trace in overlay_artists[label]:
+                        hi, vi = a2["hi"], a2["vi"]
+                        for line, (pi, ci) in zip(bones, LEFT_ARM_BONE_PAIRS_22):
+                            seg = (
+                                shown[-1][[pi, ci]] if len(shown) else np.empty((0, 3))
+                            )
+                            line.set_data(seg[:, hi], seg[:, vi])
+                        trace.set_data(
+                            shown[:, _WRIST_IDX, hi], shown[:, _WRIST_IDX, vi]
+                        )
                 fig.canvas.draw()
                 w, h = fig.canvas.get_width_height()
                 buf = np.frombuffer(fig.canvas.buffer_rgba(), dtype=np.uint8)

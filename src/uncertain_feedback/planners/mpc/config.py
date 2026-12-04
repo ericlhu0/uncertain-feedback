@@ -192,6 +192,8 @@ class MpcRunConfig:
     persona_goals: dict[str, PersonaGoals] = field(default_factory=dict)
     # Seed for planner-local MPC action sampling.
     seed: int = 0
+    # MPPI averaging instead of the argmin sample (see ArmMPC); None = argmin.
+    mppi_temperature: float | None = None
 
 
 def _mapping(value: Any, name: str) -> dict[str, Any]:
@@ -754,6 +756,11 @@ def load_mpc_config(path: Path) -> MpcRunConfig:
             enforcement=_enforcement(llm_cost_data.get("enforcement", "hard")),
         ),
         seed=_nonnegative_int(data.get("seed", 0), "seed"),
+        mppi_temperature=(
+            None
+            if data.get("mppi_temperature") is None
+            else _float(data["mppi_temperature"], "mppi_temperature")
+        ),
         preference_learning=_bool(
             data.get("preference_learning", True), "preference_learning"
         ),

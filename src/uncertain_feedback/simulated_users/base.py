@@ -221,6 +221,10 @@ class SimulatedUser:
     joint_limits: tuple[JointBoxLimit, ...] = ()
     # Caps on how fast the arm is moved; one persona's limits share a unit.
     speed_limits: tuple[SpeedLimit, ...] = ()
+    # How a speed cap is noticed over SPEED_NOTICE_WINDOW steps: "mean" when the
+    # window's average is over the cap, "every_step" only when each of its steps is
+    # (a single jerk cannot trigger it).
+    speed_notice: str = "mean"
 
     def violation_series(self, features: dict[str, np.ndarray]) -> np.ndarray:
         """Return summed per-frame violations across all hidden bounds."""
@@ -328,7 +332,8 @@ def noticed_speed_limit(
     """Return the first frame at which the user feels moved too fast, and why.
 
     A single frame has no speed: the user notices once the speed has averaged
-    over a cap for ``window`` consecutive steps, at the frame that window ends
+    over a cap for ``window`` consecutive steps (``user.speed_notice ==
+    "every_step"``: been over it on each of them), at the frame that window ends
     on. The limit returned is the one furthest over its cap in that window.
     """
     if not user.speed_limits:
@@ -336,8 +341,11 @@ def noticed_speed_limit(
     margins = speed_margins(user, human, trajectory, dt)
     if margins.shape[-1] < window:
         return None
-    windowed = np.lib.stride_tricks.sliding_window_view(margins, window, axis=-1).mean(
-        axis=-1
+    windows = np.lib.stride_tricks.sliding_window_view(margins, window, axis=-1)
+    windowed = (
+        windows.min(axis=-1)
+        if user.speed_notice == "every_step"
+        else windows.mean(axis=-1)
     )
     over = np.nonzero(windowed.max(axis=0) > 0.0)[0]
     if over.size == 0:

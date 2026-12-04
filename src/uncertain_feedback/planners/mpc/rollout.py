@@ -122,6 +122,7 @@ def _goal_loop(
         horizon=cfg.horizon,
         n_mpc_samples=cfg.n_mpc_samples,
         max_angle_delta=cfg.max_angle_delta,
+        mppi_temperature=cfg.mppi_temperature,
         visualize=False,
         extra_costs=extra_costs,
         seed=cfg.seed,
@@ -307,6 +308,7 @@ def rollout_to_goal(
     stop_on_stall: bool = False,
     progress_label: str | None = None,
     log_prefix: str = "[experiment]",
+    warm_start: np.ndarray | None = None,
 ) -> Human:
     """Roll a headless Cartesian MPC from ``human``'s arm state toward one goal.
 
@@ -314,7 +316,9 @@ def rollout_to_goal(
     ``human.q``. ``steps`` overrides ``cfg.steps`` and ``stop_at_goal=False``
     forces the full step budget (the episode loop's fixed-length nominal plan).
     ``stop_on_stall`` ends it early when the goal phase stalls (needs
-    ``cartesian.stall``).
+    ``cartesian.stall``). ``warm_start`` (``(horizon, 7)`` action deltas)
+    centers the first solve on a motion already under way, so the rollout does
+    not start from rest.
     """
     assert cfg.cartesian is not None
     planner = ArmMPC(
@@ -322,11 +326,14 @@ def rollout_to_goal(
         horizon=cfg.horizon,
         n_mpc_samples=cfg.n_mpc_samples,
         max_angle_delta=cfg.max_angle_delta,
+        mppi_temperature=cfg.mppi_temperature,
         visualize=False,
         extra_costs=extra_costs,
         seed=cfg.seed,
         cartesian=replace(cfg.cartesian, goals=[as_goal_region(goal)]),
     )
+    if warm_start is not None:
+        planner.warm_start(warm_start)
     n_steps = max(1, cfg.steps if steps is None else steps)
 
     def _progress(step: int, _human: Human) -> None:

@@ -59,10 +59,11 @@ class HumanArmActions(ActionSpace):
         actions[..., Q_CLAVICLE] = 0.0
         if self._zero_first_sample:
             actions[0] = 0.0
+        return self.integrate(current_q, actions)
 
-        q_trajs = np.empty(
-            (self._n_samples, self._horizon + 1, Q_DIM), dtype=np.float64
-        )
+    def integrate(self, current_q: np.ndarray, actions: np.ndarray) -> RolloutBatch:
+        """Roll ``(N, H, 7)`` given action sequences out from ``current_q``."""
+        q_trajs = np.empty((len(actions), self._horizon + 1, Q_DIM), dtype=np.float64)
         q_trajs[:, 0] = current_q[np.newaxis]
         for t in range(self._horizon):
             q_trajs[:, t + 1] = _compose_q(q_trajs[:, t], actions[:, t])

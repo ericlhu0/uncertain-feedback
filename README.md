@@ -1753,6 +1753,15 @@ Planner-state artifacts use the explicit 7-DOF layout
 `executed_trajectory.npy`, `correction.npy`, and `interrupted_reference.npy`
 therefore have shape `(T, 7)`.
 
+The MPC executes the lowest-cost sample by default, which makes the arm jitter
+from step to step. For smoother motion, execute the MPPI cost-weighted mean of the
+samples instead; averaging also slows the arm, so raise the sampling spread with it:
+
+```yaml
+mppi_temperature: 0.3   # fraction of the best-to-median sample-cost gap; null = argmin
+max_angle_delta: 0.005  # 0.3 with 0.005 keeps the care tasks' pace
+```
+
 All anatomical arm features use this same representation through
 `planners/mpc/arm_features.py`. This is the single implementation used by MPC
 feature costs, generated-cost helpers and summaries, simulated-user bounds,
@@ -3814,6 +3823,108 @@ the weight did not change that fraction). Of the learning arms, `full` steers ea
 with the bounds it learned on the first goal, so it is the arm the metric tests: compare it with
 `no_steering` (the same learning, unsteered menus) and `full_hidden_limit_steering` (the
 hidden-limit ceiling).
+
+#### Ambiguous persona pairs (Experiment 1 construction)
+
+`evaluation/generate_ambiguous_pairs.py` (logic in `evaluation/benchmarks/ambiguous_pairs.py`)
+builds pairs of one-constraint personas that interrupt the same base-planner rollout at the same
+frame, then checks the pair can be told apart, until each pair type (`--pair-types`:
+`pose+pose`, `speed+pose`; "pose" is any path limit; `speed+speed` still runs but is not a
+default, because one speed persona's corrections move like the other's) has `--quota` kept pairs
+or has used `--max-attempts` attempts. A type's attempts go round-robin over the five care tasks,
+planned under MPPI averaging (`--config-dir`, default `evaluation/conf/exp1_care_tasks/`: each
+`care_tasks/*.yaml` plus `mppi_temperature: 0.3` and `max_angle_delta: 0.005`; under the argmin
+planner the arm jitters and speed complaints were about twitches). Each attempt draws up to 20
+starts (`sample_arm_q`) until a base planner rollout lets two limits of its type fire together,
+and places two thresholds (constant pose bounds on the five arm features within the
+`sample_arm_q` pose ranges, linear coupled bounds with |slope| 0.5–2, or constant caps on wrist
+speed, elbow speed or elbow-flexion rate, no stricter than 0.25 m/s, 0.125 m/s and 0.15 rad/s,
+scaled by `--speed-floor-scale`) so `first_complaint` fires at the same frame `t` for both, with
+every frame up to `t - corrections.history_cut` comfortable to both at zero tolerance. A speed
+persona notices its cap only when every one of 5 steps (0.25 s) is over it (`--speed-notice
+every_step`; `mean` = the 5-step average), so a single jerk cannot trigger a complaint. Each
+persona's oracle (its limit charged hard, as learned limits are) then replans from that feedback
+pose under `--correction-seeds` MPC seeds, warm-started on the robot's next steps so a
+correction continues the motion under way instead of starting from rest; a speed oracle caps the 5-step mean speed
+(`--oracle-speed-window 5`: capping every step is checked on every noisy sampled rollout and
+holds the arm at about a third of the cap). A correction distinguishes the pair when its persona
+accepts it, it still reaches the goal comfortably, and it is at least 0.02 rad (path) or 5%
+(speed) over the other persona's limit. A pair is kept when each persona has at least one such
+correction and the two personas' representatives (medoids by end pose) end at least `--min-gap`
+radians apart in some pose feature (default 0.3, about 17°: in the first 30-attempt run gaps
+jumped from 11° to 18°, and in the renders pairs under the jump end nearly on top of each other).
+A pair with a speed persona may instead pass on speed (`passes_on_speed`): its `speed_gap`, how
+differently fast the representatives move relative to the cap, at least `--min-speed-gap` (0.4,
+just above the 95th-percentile gap between two seeds of one persona) with at least half of the
+corrections facing the speed cap distinguishing. Constructed pairs then get
+`--heldout-per-task` fresh starts of every care task, kept as `diagnostic`, `conservative_a/b` or
+`trivial` (a held-out plan that stalls stops there and counts as a failure), in attempt order and
+only as many as the type is short, every start of every waiting pair judged in parallel across
+`--workers`; a pair is kept with at least 10 diagnostic tasks and 5
+conservatism tasks per persona, and a type that falls short constructs more. Under MPPI the arm
+in bathing and pressure-sore relief rarely passes the speed floors, so speed pairs come from
+transfer and dressing. Nothing here calls an LLM.
+
+Writes `<out>/<task>_<attempt>/pair.json`, `trajectories.npz` (reference, every correction,
+held-out rollouts), `statistics.png` (both personas' complaint statistics along the reference
+and every correction) and `motion_a.png` / `motion_b.png` (that persona's representative
+correction, the other's end pose and the reference continuation) and `corrections.mp4` (the
+robot's plan with both representatives overlaid from the feedback pose, at half speed), plus
+`<out>/summary.json` with
+the funnel (where each attempt stopped), counts by constraint kind, and per kept pair its end-pose
+gap and held-out tallies.
+
+```bash
+OMP_NUM_THREADS=1 uv run python evaluation/generate_ambiguous_pairs.py \
+    --out outputs/exp1_pairs --quota 5 --max-attempts 60 --workers 30 \
+    --correction-seeds 8 --heldout-per-task 40
+```
+
+`evaluation/label_ambiguous_pairs.py` (logic in `evaluation/benchmarks/pair_labels.py`) labels
+every kept pair of a run with the OpenAI API (paid). For each persona, a labeler sees its
+representative correction drawn against the robot's plan (`label_<a|b>.png`) and a table of every
+pose and speed feature along both, every 0.25 s (headed by which way shoulder rotation's sign
+turns the arm, `pair_labels.SIGNS`), decides the one main way the correction differs
+from the plan, and writes `--n-labels` (default 4) short motion instructions (MDM-style, e.g.
+"keep my arm lower") that each ask for that change in different words; a judge then sees only the
+two personas' labels and lists every A/B line pair asking for the same change (same part, same
+direction, or the same speed change) as `matches`. Writes `<pair>/labels.json` and
+`<run>/labels_summary.json`, meters spend in `<run>/api_cost.jsonl` and stops at `--budget`
+dollars (10 pairs ≈ $0.05 with `gpt-6-luna`). Needs `OPENAI_API_KEY`.
+
+```bash
+uv run python evaluation/label_ambiguous_pairs.py --run outputs/exp1_pairs --budget 1.0
+```
+
+`evaluation/run_pair_round.py` (logic in `evaluation/benchmarks/pair_round.py`) runs the
+learning round on labelled pairs (OpenAI API, paid; MDM needs a GPU). Both personas of a pair
+say its shared utterance (`pair_labels.shared_utterance`: the judge's earliest match, preferring
+one not about pace). Arms: `none` (language-only cost generation), `none_verbal` (plus one
+clarifying question and the persona's answer), `llm_menu` and `mdm` (4 candidates, the same for
+both personas; the persona picks, among the candidates it accepts, the one scoring highest by
+`--rule`, if it scores at least `--threshold`, else "none of these" and learning falls back to the
+words). `--rule direction` (default, threshold 0.8) scores the cosine between how the candidate
+and the persona's own correction each depart from the robot's plan; `--rule distance` (threshold
+0) scores `R = 1 - d(candidate, own) / d(plan, own)`, so any candidate closer to the own correction
+than the plan qualifies. `--menus <earlier out>/seed<k>` reuses an earlier run's menus instead of
+generating them (no MDM load), so rules can be compared on the same menus. The learned limits are
+then frozen and plan every diagnostic and
+`conservative_<side>` held-out task; `rows.csv` has per arm and persona the diagnostic success and
+violation, conservative success (success at under `cost_ratio` times the persona's own plan
+length), FAR/FRR of the learned limits over the stored held-out plans' frames, the arm features
+the learned code reads (`learned_features`) and whether they include the persona's
+(`identified`). Defaults: the first `--n-pairs 3` labelled pairs, seed 0, `--budget 2.0`
+dollars.
+
+```bash
+uv run python evaluation/run_pair_round.py --run outputs/exp1_pairs --out outputs/exp1_pilot \
+    --n-pairs 3 --workers 30
+```
+
+```bash
+uv run python evaluation/run_pair_round.py --run outputs/exp1_pairs --out outputs/exp1_distance \
+    --n-pairs 3 --arms llm_menu mdm --rule distance --menus outputs/exp1_pilot/seed0
+```
 
 ### Speed limits: features and the three-arm limit evaluation
 

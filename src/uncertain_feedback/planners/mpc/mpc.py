@@ -108,6 +108,9 @@ class ArmMPC:
                          (see :data:`CONSTRAINT_BUILDERS`).
         robot_actions:   Switch the action space to robot joint deltas.
         clusterer:       Custom :class:`TrajectoryClusterer` for the UQ layer.
+        mppi_temperature: Execute the MPPI cost-weighted mean of the samples
+                         instead of the argmin (smoother motion); ``None`` keeps
+                         the argmin. Human action space only.
     """
 
     def __init__(
@@ -126,7 +129,10 @@ class ArmMPC:
         constraints: Mapping[str, object] | None = None,
         robot_actions: RobotActionsConfig | None = None,
         clusterer: TrajectoryClusterer | None = None,
+        mppi_temperature: float | None = None,
     ) -> None:
+        if mppi_temperature is not None and robot_actions is not None:
+            raise ValueError("MPPI averaging supports the human action space only.")
         if constraints and env is None:
             raise ValueError("feasibility constraints require a robot env.")
         if robot_actions is not None and env is None:
@@ -140,6 +146,7 @@ class ArmMPC:
         self._horizon = horizon
         self._n_mpc_samples = n_mpc_samples
         self._max_angle_delta = max_angle_delta
+        self._mppi_temperature = mppi_temperature
         self._rng = np.random.default_rng(seed) if seed is not None else None
         self.visualize = visualize
         self._extra_costs = extra_costs or CompositeTrajectoryCost()
@@ -561,8 +568,49 @@ class ArmMPC:
         batch = actions.rollouts(self._env, current_q, mean)
         costs = actions.shape_costs(batch, stage_cost)
         best = int(np.argmin(costs))
+        if self._mppi_temperature is not None:
+            self._mppi_average(
+                batch, costs, best, current_q, stage_cost, self._mppi_temperature
+            )
         self._prev_best = batch.actions[best]
         return batch, best
+
+    def _mppi_average(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+        self,
+        batch: RolloutBatch,
+        costs: np.ndarray,
+        best: int,
+        current_q: np.ndarray,
+        stage_cost: StageCost,
+        temperature: float,
+    ) -> None:
+        """Replace human-action rollout ``best`` with the MPPI cost-weighted mean.
+
+        The temperature is a fraction of the gap between the best and the median
+        sample cost, so it needs no rescaling across cost configurations. The
+        average is kept only when its own rollout costs no more than the weighted
+        mean cost of the samples it came from: averaging samples that each respect
+        a hard limit can land past it, and that rollout then pays the limit
+        penalty and falls back to the argmin sample.
+        """
+        finite = np.isfinite(costs)
+        scale = max(float(np.median(costs[finite]) - costs[best]), 1e-12)
+        weights = np.where(
+            finite,
+            np.exp(
+                -(np.where(finite, costs, 0.0) - costs[best]) / (temperature * scale)
+            ),
+            0.0,
+        )
+        weights /= weights.sum()
+        plan = np.tensordot(weights, batch.actions, axes=1)
+        mean_cost = float(weights @ np.where(finite, costs, 0.0))
+        averaged = self._human_actions.integrate(current_q, plan[None])
+        if self._human_actions.shape_costs(averaged, stage_cost)[0] <= mean_cost:
+            batch.actions[best] = averaged.actions[0]
+            batch.aa_trajs[best] = averaged.aa_trajs[0]
+            if batch.q_trajs is not None and averaged.q_trajs is not None:
+                batch.q_trajs[best] = averaged.q_trajs[0]
 
     def solve(self, current_q: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Sample human-arm action sequences and return the best one.
@@ -588,6 +636,14 @@ class ArmMPC:
         batch, best = self._solve_sampling(current_q, stage, self._human_actions)
         plan = batch.actions[best]
         return plan[0], plan
+
+    def warm_start(self, actions: np.ndarray) -> None:
+        """Center the next solve's samples on ``actions`` (``(horizon, 7)``
+        deltas, e.g. a motion already under way) instead of on holding still."""
+        # The solve shifts the stored plan by the one step it takes as executed.
+        self._prev_best = np.concatenate(
+            [np.zeros((1, Q_DIM)), actions[: self._horizon - 1]]
+        )
 
     def reset_warmstart(self) -> None:
         """Reset the warm-start plan (call before re-running from a new initial

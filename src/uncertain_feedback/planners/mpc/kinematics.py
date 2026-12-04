@@ -206,6 +206,20 @@ def _compose_q(q: np.ndarray, delta: np.ndarray) -> np.ndarray:
     return out
 
 
+def delta_q(q: np.ndarray, q_next: np.ndarray) -> np.ndarray:
+    """The action delta :func:`_compose_q` takes ``q`` to ``q_next`` with."""
+    q = np.asarray(q, dtype=np.float64)
+    q_next = np.asarray(q_next, dtype=np.float64)
+    out = np.empty_like(q)
+    for block in (Q_CLAVICLE, Q_SHOULDER):
+        relative = Rotation.from_rotvec(q_next[..., block].reshape(-1, 3)) * (
+            Rotation.from_rotvec(q[..., block].reshape(-1, 3)).inv()
+        )
+        out[..., block] = relative.as_rotvec().reshape(q[..., block].shape)
+    out[..., Q_ELBOW] = q_next[..., Q_ELBOW] - q[..., Q_ELBOW]
+    return out
+
+
 def _rate_limited_step_q(
     current_q: np.ndarray,
     target_q: np.ndarray,

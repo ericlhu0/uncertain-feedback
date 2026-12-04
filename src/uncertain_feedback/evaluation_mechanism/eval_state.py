@@ -53,6 +53,7 @@ class EvalMpcConfig:  # pylint: disable=too-many-instance-attributes
     limit_weight: float = 1000.0
     pullback_weight: float = 10.0
     enforcement: str = "hard"
+    mppi_temperature: float | None = None
 
     @classmethod
     def from_config(cls, cfg: MpcRunConfig | EvalMpcConfig) -> EvalMpcConfig:
@@ -76,6 +77,7 @@ class EvalMpcConfig:  # pylint: disable=too-many-instance-attributes
             limit_weight=cfg.llm_cost.limit_weight,
             pullback_weight=cfg.llm_cost.pullback_weight,
             enforcement=cfg.llm_cost.enforcement,
+            mppi_temperature=cfg.mppi_temperature,
         )
 
 
@@ -165,6 +167,7 @@ class EvalState:
                 horizon=cfg.horizon,
                 n_mpc_samples=cfg.n_mpc_samples,
                 max_angle_delta=cfg.max_angle_delta,
+                mppi_temperature=cfg.mppi_temperature,
                 visualize=False,
                 extra_costs=extra_costs,
                 seed=cfg.seed,

@@ -169,6 +169,7 @@ def run_arm(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         horizon=cfg.horizon,
         n_mpc_samples=cfg.n_mpc_samples,
         max_angle_delta=cfg.max_angle_delta,
+        mppi_temperature=cfg.mppi_temperature,
         extra_costs=costs,
         seed=cfg.seed,
         cartesian=replace(cfg.cartesian, goals=[goal]),

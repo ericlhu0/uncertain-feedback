@@ -368,6 +368,7 @@ class DemoRig:
             horizon=self.cfg.horizon,
             n_mpc_samples=self.cfg.n_mpc_samples,
             max_angle_delta=self.cfg.max_angle_delta,
+            mppi_temperature=self.cfg.mppi_temperature,
             visualize=False,
             extra_costs=extra_costs,
             seed=self.cfg.seed,

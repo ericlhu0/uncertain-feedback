@@ -1,0 +1,6 @@
+# Experiment 1: the care task under MPPI averaging (smoother arm, about the
+# argmin planner's pace; see README "Ambiguous persona pairs").
+base:
+  - evaluation/conf/care_tasks/pressure_sore_relief.yaml
+mppi_temperature: 0.3
+max_angle_delta: 0.005
